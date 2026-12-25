@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:pages": "npm run build && rm -rf /tmp/qg-pages && mkdir -p /tmp/qg-pages && cd /tmp/qg-pages && git init -b gh-pages -q . && git remote add origin https://github.com/it7asan/Quiz-Game.git && cp -r \"$OLDPWD/dist\"/* . && touch .nojekyll && git add -A && git -c user.name=\"$(git config user.name || echo Devin)\" -c user.email=\"$(git config user.email || echo devin@localhost)\" commit -qm \"Deploy quiz game build\" && git push -f origin gh-pages"
   },
   "dependencies": {
     "react": "^19.3.1",
