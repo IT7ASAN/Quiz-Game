@@ -1,6 +1,9 @@
-// Questions Database - questions per category (endless supply via reshuffle)
-        // Questions Database - 20 سؤال لكل قسم
-        export const questionsDB = {
+import type { CategoryDef, CategoryId } from '../types';
+
+// Questions database - questions per category (endless supply via reshuffle).
+// Pools are cloned before use so the source data is never mutated.
+
+export const questionsDB: Record<CategoryId, CategoryDef> = {
   programming: {
     name: 'البرمجة',
     icon: 'fa-code',
@@ -902,3 +905,4 @@ medical: {
     ]
 }
 };
+
