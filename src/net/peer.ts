@@ -6,11 +6,15 @@
 // Protocol (JSON messages over the data channel):
 //   guest → host : 'hello' {name}
 //   host  → guest: 'welcome' {name}
-//   host  → guest: 'question' {qid, question, options, difficulty, deadline}
+//   host  → guest: 'deal'    {questions:[{question,options,difficulty}]}
+//                           (guest's own deck — answers stripped)
+//   host  → guest: 'round'   {qid, deadline, total}
 //   either→ host : 'answer'  {qid, option, elapsedMs}
-//   host  → guest: 'reveal'  {qid, correctAnswer, points:{host,guest}}
+//   either→ other: 'watch'   {qid, question, options, chosen, correctAnswer?, isCorrect?}
+//                           (live "friend's screen" feed)
+//   host  → guest: 'reveal'  {qid, correctAnswer, points}
 //   host  → guest: 'score'   {host, guest}        (running totals)
-//   host  → guest: 'end'     {result}
+//   host  → guest: 'end'     {win, hostScore, guestScore}
 // ============================================================
 
 import { Peer, type DataConnection } from 'peerjs';
