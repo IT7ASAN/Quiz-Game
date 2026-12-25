@@ -28,13 +28,15 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [session, role]);
 
-    // Host: detect guest join
+    // Host: detect guest join / leave
     useEffect(() => {
         if (role !== 'host') return;
         session.on('hello', () => {
             setOppJoined(true);
             session.send('welcome', { name: 'المضيف' });
         });
+        session.on('__close', () => setOppJoined(false));
+        session.on('__error', () => setOppJoined(false));
     }, [session, role]);
 
     if (role === 'guest') {
@@ -61,7 +63,9 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
             </span>
             <h2 className="title-lg display">شارك الكود مع صديقك</h2>
             <p className="subtitle">
-                {oppJoined ? 'انضم صديقك — اختر المجال وابدأ' : 'بانتظار انضمام صديقك... شارك هذا الكود:'}
+                {oppJoined
+                    ? '✓ انضم صديقك — اختر المجال وابدأ'
+                    : 'بانتظار انضمام صديقك... شارك هذا الكود:'}
             </p>
 
             <div
@@ -130,13 +134,35 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                 <span className="subtitle" style={{ margin: 0 }}>سؤالاً</span>
             </div>
 
+            {!oppJoined && (
+                <div
+                    className="panel"
+                    style={{
+                        marginTop: 16,
+                        padding: '14px 18px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        borderColor: 'rgba(245,158,11,0.4)',
+                    }}
+                >
+                    <i className="fas fa-user-clock" style={{ color: 'var(--amber)', fontSize: '1.2rem' }} />
+                    <div style={{ fontSize: '0.85rem' }}>
+                        <strong>اللاعب الآخر لم يدخل الغرفة بعد</strong>
+                        <div style={{ color: 'var(--text-dim)', fontSize: '0.75rem', marginTop: 2 }}>
+                            لا يمكن بدء اللعبة أو عرض الأسئلة حتى يتصل صديقك بالغرفة
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="btn-row">
                 <button
                     className="btn btn-primary"
-                    disabled={!category}
-                    style={!category ? { opacity: 0.5 } : undefined}
+                    disabled={!category || !oppJoined}
+                    style={!category || !oppJoined ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                     onClick={() => {
-                        if (!category) return;
+                        if (!category || !oppJoined) return;
                         session.send('start', { category, count });
                         onStart(category, count);
                     }}
@@ -147,6 +173,12 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                     <i className="fas fa-door-open" /> إنهاء الغرفة
                 </button>
             </div>
+
+            {!oppJoined && (
+                <p className="subtitle" style={{ marginTop: 12, fontSize: '0.75rem' }}>
+                    <i className="fas fa-lock" /> زر البدء مقفل حتى دخول صديقك
+                </p>
+            )}
         </section>
     );
 }
