@@ -4,6 +4,10 @@ import NameInput from './components/NameInput';
 import CategorySelect from './components/CategorySelect';
 import QuizScreen from './components/QuizScreen';
 import ResultsScreen from './components/ResultsScreen';
+import OnlineLobby from './components/OnlineLobby';
+import OnlineSetup from './components/OnlineSetup';
+import OnlineGame from './components/OnlineGame';
+import type { PeerSession, SessionRole } from './net/peer';
 import { LIMITS } from './game/engine';
 import { setSoundEnabled } from './audio';
 import type {
@@ -30,6 +34,14 @@ export default function App() {
     }));
     const [result, setResult] = useState<GameResult | null>(null);
     const [round, setRound] = useState(0);
+
+    // online session state
+    const [session, setSession] = useState<PeerSession | null>(null);
+    const [onlineRole, setOnlineRole] = useState<SessionRole>('host');
+    const [onlineName, setOnlineName] = useState('');
+    const [roomCode, setRoomCode] = useState('');
+    const [onlineCategory, setOnlineCategory] = useState<CategoryId | null>(null);
+    const [onlineCount, setOnlineCount] = useState(10);
 
     // apply theme to <html>
     useEffect(() => {
@@ -83,6 +95,29 @@ export default function App() {
         setScreen('mode');
     };
 
+    // ---------- online flow ----------
+    const onlineReady = (s: PeerSession, role: SessionRole, name: string) => {
+        setSession(s);
+        setOnlineRole(role);
+        setOnlineName(name);
+        setRoomCode(s.code);
+        setOnlineCategory(null);
+        setScreen('online-setup');
+    };
+
+    const onlineStart = (cat: CategoryId, count: number) => {
+        setOnlineCategory(cat);
+        setOnlineCount(count);
+        setScreen('online-game');
+    };
+
+    const onlineExit = () => {
+        session?.close();
+        setSession(null);
+        setOnlineCategory(null);
+        setScreen('mode');
+    };
+
     const toggleTimer = () =>
         setSettings((s) => ({ ...s, timerActive: !s.timerActive }));
     const toggleSound = () =>
@@ -98,7 +133,7 @@ export default function App() {
                 <div className="blob b3" />
             </div>
 
-            {screen === 'mode' && <ModeSelect onSelect={selectMode} />}
+            {screen === 'mode' && <ModeSelect onSelect={selectMode} onOnline={() => setScreen('online-lobby')} />}
 
             {screen === 'name' && (
                 <NameInput
@@ -144,6 +179,32 @@ export default function App() {
                     onToggleSound={toggleSound}
                     onFinish={finishQuiz}
                     onRestart={restart}
+                />
+            )}
+
+            {screen === 'online-lobby' && (
+                <OnlineLobby onReady={onlineReady} onBack={() => setScreen('mode')} />
+            )}
+
+            {screen === 'online-setup' && session && (
+                <OnlineSetup
+                    session={session}
+                    role={onlineRole}
+                    roomCode={roomCode}
+                    onStart={onlineStart}
+                    onExit={onlineExit}
+                />
+            )}
+
+            {screen === 'online-game' && session && onlineCategory && (
+                <OnlineGame
+                    session={session}
+                    role={onlineRole}
+                    myName={onlineName}
+                    category={onlineCategory}
+                    questionCount={onlineCount}
+                    roomCode={roomCode}
+                    onExit={onlineExit}
                 />
             )}
 

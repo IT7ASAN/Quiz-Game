@@ -1,6 +1,14 @@
 export type GameMode = 'single' | 'dual';
 
-export type Screen = 'mode' | 'name' | 'category' | 'quiz' | 'results';
+export type Screen =
+    | 'mode'
+    | 'name'
+    | 'category'
+    | 'quiz'
+    | 'results'
+    | 'online-lobby'
+    | 'online-setup'
+    | 'online-game';
 
 export type CategoryId =
     | 'programming'

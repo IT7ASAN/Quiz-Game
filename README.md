@@ -38,12 +38,25 @@ src/
 - Session events via `net.emit()`: `game:started`, `question:shown`,
   `answer:result`, `game:ended`
 
+## Online multiplayer (1v1)
+
+Real-time cross-device play via **PeerJS** (WebRTC + free public broker —
+no backend needed). Flow: Mode select → "العب مع صديقك عن بعد" → host
+creates a room and shares the 6-char code → guest joins → host picks
+category & question count → both answer the same questions simultaneously
+(correct = 10 pts + up to 5 speed bonus). Host is authoritative: it
+draws questions, validates answers, and broadcasts reveal/score/end.
+
+Files: `src/net/peer.ts` (session/transport), `OnlineLobby.tsx`
+(create/join), `OnlineSetup.tsx` (host category pick / guest waiting),
+`OnlineGame.tsx` (shared quiz UI, role-split logic).
+
 ## Multiplayer roadmap
 
-`src/net.ts` is the single integration point. Implement a remote
-transport (WebSocket / Firebase / Supabase Realtime) that broadcasts
-`net.emit()` payloads to peers and feeds incoming messages back via
-`net.receive(type, payload)` — game logic stays untouched.
+`src/net.ts` remains the bus for solo-session events; `src/net/peer.ts`
+carries the P2P protocol. To expand rooms (2v2, tournaments), extend
+the message protocol in `peer.ts` and fan out `question`/`reveal`
+payloads per team.
 
 ## Develop / build
 
