@@ -8,7 +8,8 @@ export type Screen =
     | 'results'
     | 'online-lobby'
     | 'online-setup'
-    | 'online-game';
+    | 'online-game'
+    | 'profile';
 
 export type CategoryId =
     | 'programming'

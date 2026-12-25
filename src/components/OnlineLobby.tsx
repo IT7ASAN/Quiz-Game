@@ -4,12 +4,14 @@ import { PeerSession, type SessionRole } from '../net/peer';
 interface Props {
     onReady: (session: PeerSession, role: SessionRole, name: string) => void;
     onBack: () => void;
+    initialName?: string;
 }
 
-export default function OnlineLobby({ onReady, onBack }: Props) {
-    const [name, setName] = useState('');
-    const [code, setCode] = useState('');
-    const [tab, setTab] = useState<'create' | 'join'>('create');
+export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
+    const roomParam = new URLSearchParams(window.location.search).get('room');
+    const [name, setName] = useState(initialName ?? '');
+    const [code, setCode] = useState(roomParam ?? '');
+    const [tab, setTab] = useState<'create' | 'join'>(roomParam ? 'join' : 'create');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 

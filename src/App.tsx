@@ -7,7 +7,11 @@ import ResultsScreen from './components/ResultsScreen';
 import OnlineLobby from './components/OnlineLobby';
 import OnlineSetup from './components/OnlineSetup';
 import OnlineGame from './components/OnlineGame';
-import type { PeerSession, SessionRole } from './net/peer';
+import AuthScreen from './components/AuthScreen';
+import ProfileScreen from './components/ProfileScreen';
+import { useAuth } from './auth/AuthContext';
+import type { Profile } from './lib/account';
+import { PeerSession, type SessionRole } from './net/peer';
 import { LIMITS } from './game/engine';
 import { setSoundEnabled } from './audio';
 import type {
@@ -19,6 +23,8 @@ import type {
 } from './types';
 
 export default function App() {
+    const { user, profile, ready, configured } = useAuth();
+    const [guestMode, setGuestMode] = useState(false);
     const [screen, setScreen] = useState<Screen>('mode');
     const [mode, setMode] = useState<GameMode>('single');
     const [playerName, setPlayerName] = useState('');
@@ -125,6 +131,33 @@ export default function App() {
     const toggleTheme = () =>
         setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }));
 
+    // ---------- account gate ----------
+    // If Supabase is configured and there's no session and the user
+    // hasn't chosen guest play → show the auth screen.
+    const needsAuth = configured && ready && !user && !guestMode;
+
+    // deep link: ?room=CODE → jump straight to the online lobby
+    useEffect(() => {
+        const room = new URLSearchParams(window.location.search).get('room');
+        if (room) {
+            setGuestMode(true);
+            setScreen('online-lobby');
+        }
+    }, []);
+
+    // ---------- friend challenge (creates a room as host) ----------
+    const challengeFriend = useCallback(async (_friend: Profile) => {
+        const { session: s, code } = await PeerSession.createRoom();
+        setSession(s);
+        setOnlineRole('host');
+        setOnlineName(profile?.display_name || profile?.username || 'المضيف');
+        setRoomCode(code);
+        setOnlineCategory(null);
+        setScreen('online-setup');
+    }, [profile]);
+
+    const profileName = profile?.display_name || profile?.username || '';
+
     return (
         <div className="page">
             <div className="arena" aria-hidden>
@@ -133,9 +166,39 @@ export default function App() {
                 <div className="blob b3" />
             </div>
 
-            {screen === 'mode' && <ModeSelect onSelect={selectMode} onOnline={() => setScreen('online-lobby')} />}
+            {needsAuth && <AuthScreen onGuest={() => setGuestMode(true)} />}
 
-            {screen === 'name' && (
+            {!needsAuth && screen === 'mode' && (
+                <ModeSelect
+                    onSelect={selectMode}
+                    onOnline={() => setScreen('online-lobby')}
+                />
+            )}
+
+            {/* profile shortcut */}
+            {user && !needsAuth && ['mode', 'online-lobby', 'online-setup', 'name', 'category'].includes(screen) && (
+                <button
+                    className="ctrl-btn"
+                    style={{ position: 'fixed', top: 16, insetInlineEnd: 16, zIndex: 50, width: 46, height: 46, borderRadius: '50%' }}
+                    onClick={() => setScreen('profile')}
+                    title="حسابي"
+                >
+                    {profile?.avatar_url ? (
+                        <img src={profile.avatar_url} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                    ) : (
+                        <i className="fas fa-user" />
+                    )}
+                </button>
+            )}
+
+            {!needsAuth && screen === 'profile' && (
+                <ProfileScreen
+                    onChallenge={(f) => void challengeFriend(f)}
+                    onBack={() => setScreen('mode')}
+                />
+            )}
+
+            {!needsAuth && screen === 'name' && (
                 <NameInput
                     mode={mode}
                     initialPlayer={playerName}
@@ -146,7 +209,7 @@ export default function App() {
                 />
             )}
 
-            {screen === 'category' && (
+            {!needsAuth && screen === 'category' && (
                 <CategorySelect
                     mode={mode}
                     category={category}
@@ -163,7 +226,7 @@ export default function App() {
                 />
             )}
 
-            {screen === 'quiz' && category && (
+            {!needsAuth && screen === 'quiz' && category && (
                 <QuizScreen
                     key={round}
                     mode={mode}
@@ -182,11 +245,15 @@ export default function App() {
                 />
             )}
 
-            {screen === 'online-lobby' && (
-                <OnlineLobby onReady={onlineReady} onBack={() => setScreen('mode')} />
+            {!needsAuth && screen === 'online-lobby' && (
+                <OnlineLobby
+                    onReady={onlineReady}
+                    onBack={() => setScreen('mode')}
+                    initialName={profileName}
+                />
             )}
 
-            {screen === 'online-setup' && session && (
+            {!needsAuth && screen === 'online-setup' && session && (
                 <OnlineSetup
                     session={session}
                     role={onlineRole}
@@ -196,7 +263,7 @@ export default function App() {
                 />
             )}
 
-            {screen === 'online-game' && session && onlineCategory && (
+            {!needsAuth && screen === 'online-game' && session && onlineCategory && (
                 <OnlineGame
                     session={session}
                     role={onlineRole}
@@ -208,7 +275,7 @@ export default function App() {
                 />
             )}
 
-            {screen === 'results' && result && (
+            {!needsAuth && screen === 'results' && result && (
                 <ResultsScreen
                     result={result}
                     team1Name={team1Name}

@@ -87,13 +87,25 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                 >
                     {roomCode}
                 </div>
-                <button
-                    className="btn btn-ghost"
-                    style={{ marginTop: 12, padding: '8px 18px', fontSize: '0.85rem' }}
-                    onClick={() => navigator.clipboard?.writeText(roomCode)}
-                >
-                    <i className="fas fa-copy" /> نسخ الكود
-                </button>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+                    <button
+                        className="btn btn-ghost"
+                        style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                        onClick={() => navigator.clipboard?.writeText(roomCode)}
+                    >
+                        <i className="fas fa-copy" /> نسخ الكود
+                    </button>
+                    <button
+                        className="btn btn-primary"
+                        style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                        onClick={() => {
+                            const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+                            void navigator.clipboard?.writeText(url);
+                        }}
+                    >
+                        <i className="fas fa-link" /> نسخ رابط التحدي
+                    </button>
+                </div>
             </div>
 
             <div className="category-grid">
