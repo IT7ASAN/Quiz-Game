@@ -2332,6 +2332,164 @@
             }
         }
     </style>
+
+    <style>
+        /* ====== طبقة تحسينات احترافية ====== */
+
+        /* عناوين متدرجة متحركة */
+        .mode-title,
+        .category-title,
+        .results-title {
+            background: linear-gradient(120deg, var(--primary) 0%, var(--secondary-color, #3B82F6) 45%, var(--accent-color, #06B6D4) 90%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: titleGradient 6s linear infinite;
+        }
+
+        @keyframes titleGradient {
+            to { background-position: 200% center; }
+        }
+
+        /* وميض لطيف على قيمة المؤقت */
+        .stat-value.timer {
+            animation: timerGlow 1.6s ease-in-out infinite;
+        }
+
+        @keyframes timerGlow {
+            0%, 100% { text-shadow: 0 0 0 rgba(245, 158, 11, 0); }
+            50% { text-shadow: 0 0 14px rgba(245, 158, 11, 0.55); }
+        }
+
+        /* شريط تقدم بلمعة متحركة */
+        .progress-fill {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+            transform: translateX(-100%);
+            animation: progressShine 2.4s ease-in-out infinite;
+        }
+
+        @keyframes progressShine {
+            0% { transform: translateX(-100%); }
+            55%, 100% { transform: translateX(100%); }
+        }
+
+        /* دخول متتالي لخيارات الإجابة */
+        .option-btn {
+            animation: optionIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+
+        @keyframes optionIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .option-btn:hover:not(.answered) .option-letter {
+            background: var(--gradient-primary);
+            color: #fff;
+            transform: scale(1.08);
+        }
+
+        /* حاوية السؤال: توهج حد متحرك */
+        .question-container {
+            position: relative;
+        }
+
+        .question-container::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: calc(var(--border-radius) + 1px);
+            padding: 1px;
+            background: conic-gradient(from var(--angle, 0deg), transparent 0%, rgba(99, 102, 241, 0.55) 12%, transparent 24%, transparent 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: borderSpin 5s linear infinite;
+        }
+
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes borderSpin {
+            to { --angle: 360deg; }
+        }
+
+        /* إعادة تشغيل حركة دخول الحاوية عند كل سؤال */
+        .question-container.q-enter {
+            animation: questionSwap 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes questionSwap {
+            from { opacity: 0.4; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* زر الوضع اللانهائي */
+        .count-unlimited-btn {
+            border-color: rgba(139, 92, 246, 0.4) !important;
+        }
+
+        .count-unlimited-btn i {
+            font-size: 1rem;
+        }
+
+        .count-unlimited-btn.active {
+            background: linear-gradient(135deg, #8B5CF6, #EC4899) !important;
+            color: #fff !important;
+            border-color: transparent !important;
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.5);
+        }
+
+        body.light-mode .count-unlimited-btn.active {
+            color: #fff !important;
+        }
+
+        /* زر إنهاء الاختبار */
+        .end-btn:hover {
+            border-color: var(--danger) !important;
+            color: var(--danger) !important;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.3);
+        }
+
+        /* شارة "وضع لا نهائي" في شاشة اللعب */
+        .endless-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.15));
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            color: #C4B5FD;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+
+        body.light-mode .endless-badge {
+            color: #7C3AED;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(236, 72, 153, 0.08));
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.35); }
+            50% { box-shadow: 0 0 12px 2px rgba(139, 92, 246, 0.25); }
+        }
+    </style>
 </head>
 <body>
     <!-- جسيمات عائمة -->
@@ -2515,6 +2673,9 @@
                             <button class="count-btn" id="increase-count" onclick="increaseQuestionCount()">
                                 <i class="fas fa-plus"></i>
                             </button>
+                            <button class="count-btn count-unlimited-btn" id="unlimited-toggle" onclick="toggleUnlimited()" title="وضع لا نهائي — أسئلة تتجدد تلقائياً">
+                                <i class="fas fa-infinity"></i>
+                            </button>
                         </div>
                         <div class="count-hint" id="count-hint">أقل عدد أسئلة: 5</div>
                     </div>
@@ -2555,6 +2716,9 @@
                             </button>
                             <button class="control-btn-small" onclick="toggleSound()" id="sound-toggle-btn" title="إيقاف/تشغيل الصوت">
                                 <i class="fas fa-volume-up"></i>
+                            </button>
+                            <button class="control-btn-small end-btn" onclick="endGame()" title="إنهاء الاختبار وعرض النتائج">
+                                <i class="fas fa-flag-checkered"></i>
                             </button>
                             <button class="control-btn-small primary" onclick="restartGame()" title="إعادة البدء">
                                 <i class="fas fa-redo"></i>
@@ -2607,7 +2771,7 @@
                     <!-- Progress Bar -->
                     <div class="progress-container">
                         <div class="progress-label">
-                            <span>التقدم</span>
+                            <span id="progress-label-text">التقدم</span>
                             <span id="progress-percentage">0%</span>
                         </div>
                         <div class="progress-bar">
@@ -2724,6 +2888,8 @@
             minQuestionsDual: 12,
             maxQuestionsDual: 35,
             totalQuestions: 5,
+            unlimited: false,
+            lastQuestion: null,
             audioContext: null,
             autoAdvanceTimeout: null,
             theme: 'dark'
@@ -3896,7 +4062,27 @@ medical: {
             event.currentTarget.classList.add('selected');
         }
 
+        function toggleUnlimited() {
+            gameState.unlimited = !gameState.unlimited;
+            const btn = document.getElementById('unlimited-toggle');
+            if (btn) btn.classList.toggle('active', gameState.unlimited);
+            updateQuestionsCount();
+        }
+
         function updateQuestionsCount() {
+            const countElement = document.getElementById('questions-count');
+            const hintElement = document.getElementById('count-hint');
+            const decreaseBtn = document.getElementById('decrease-count');
+            const increaseBtn = document.getElementById('increase-count');
+
+            if (gameState.unlimited) {
+                if (countElement) countElement.textContent = '∞';
+                if (hintElement) hintElement.textContent = 'وضع لا نهائي — أسئلة تتجدد تلقائياً';
+                if (decreaseBtn) decreaseBtn.disabled = true;
+                if (increaseBtn) increaseBtn.disabled = true;
+                return;
+            }
+
             // Set initial count based on mode
             if (gameState.mode === 'dual') {
                 const min = gameState.minQuestionsDual;
@@ -3909,11 +4095,6 @@ medical: {
             }
             
             // Update UI
-            const countElement = document.getElementById('questions-count');
-            const hintElement = document.getElementById('count-hint');
-            const decreaseBtn = document.getElementById('decrease-count');
-            const increaseBtn = document.getElementById('increase-count');
-            
             if (countElement) {
                 countElement.textContent = gameState.selectedQuestionsCount;
                 
@@ -3985,20 +4166,22 @@ medical: {
                 return;
             }
             
-            // Validate questions count
-            const minCount = gameState.mode === 'dual' ? gameState.minQuestionsDual : gameState.minQuestionsSingle;
-            const maxCount = gameState.mode === 'dual' ? gameState.maxQuestionsDual : gameState.maxQuestionsSingle;
-            
-            if (gameState.selectedQuestionsCount < minCount) {
-                gameState.selectedQuestionsCount = minCount;
-                updateQuestionsCount();
+            // Validate questions count (skip in unlimited mode)
+            if (!gameState.unlimited) {
+                const minCount = gameState.mode === 'dual' ? gameState.minQuestionsDual : gameState.minQuestionsSingle;
+                const maxCount = gameState.mode === 'dual' ? gameState.maxQuestionsDual : gameState.maxQuestionsSingle;
+
+                if (gameState.selectedQuestionsCount < minCount) {
+                    gameState.selectedQuestionsCount = minCount;
+                    updateQuestionsCount();
+                }
+
+                if (gameState.selectedQuestionsCount > maxCount) {
+                    gameState.selectedQuestionsCount = maxCount;
+                    updateQuestionsCount();
+                }
             }
-            
-            if (gameState.selectedQuestionsCount > maxCount) {
-                gameState.selectedQuestionsCount = maxCount;
-                updateQuestionsCount();
-            }
-            
+
             startGame();
         }
 
@@ -4006,8 +4189,8 @@ medical: {
             // Reset game state
             resetGameState();
             
-            // Set total questions from selected count
-            gameState.totalQuestions = gameState.selectedQuestionsCount;
+            // Set total questions from selected count (unlimited = endless)
+            gameState.totalQuestions = gameState.unlimited ? Infinity : gameState.selectedQuestionsCount;
             
             // Select questions
             selectQuestions();
@@ -4055,7 +4238,8 @@ medical: {
             gameState.team2.active = false;
             
             gameState.questions = [];
-            
+            gameState.lastQuestion = null;
+
             // Clear any auto-advance timeouts
             if (gameState.autoAdvanceTimeout) {
                 clearTimeout(gameState.autoAdvanceTimeout);
@@ -4063,29 +4247,53 @@ medical: {
             }
         }
 
-        function selectQuestions() {
+        // Draw `count` fresh questions from the selected category and append them
+        // to the question queue. Pools are cloned so the database is never mutated,
+        // and repeated if the requested count exceeds the pool size — making the
+        // supply effectively unlimited.
+        function drawQuestions(count) {
             const category = questionsDB[gameState.category];
-            let allQuestions = [...category.questions];
-            
-            // Shuffle questions
-            shuffleArray(allQuestions);
-            
-            // Select the requested number of questions
-            gameState.questions = allQuestions.slice(0, gameState.selectedQuestionsCount);
-            
-            // Mark questions for single player mode
-            if (gameState.mode === 'single') {
-                gameState.questions.forEach((q, index) => {
-                    q.team = 1;
-                    q.answered = false;
-                });
-            } else {
-                // For dual mode, alternate between teams
-                gameState.questions.forEach((q, index) => {
-                    q.team = (index % 2) + 1;
-                    q.answered = false;
-                });
+            const makePool = () =>
+                category.questions.map((q) => ({ ...q, options: [...q.options] }));
+
+            const pool = makePool();
+            while (pool.length < count) {
+                pool.push(...makePool());
             }
+            shuffleArray(pool);
+
+            // Avoid showing the same question twice in a row across deck refills
+            if (
+                gameState.lastQuestion &&
+                pool.length > 1 &&
+                pool[0].question === gameState.lastQuestion
+            ) {
+                [pool[0], pool[1]] = [pool[1], pool[0]];
+            }
+
+            const startIndex = gameState.questions.length;
+            for (let j = 0; j < count; j++) {
+                const q = pool[j];
+                q.team = gameState.mode === 'single' ? 1 : ((startIndex + j) % 2) + 1;
+                q.answered = false;
+                gameState.questions.push(q);
+            }
+
+            const last = gameState.questions[gameState.questions.length - 1];
+            if (last) gameState.lastQuestion = last.question;
+        }
+
+        function selectQuestions() {
+            gameState.questions = [];
+            gameState.lastQuestion = null;
+
+            // Unlimited mode: pre-fill one full shuffled deck; it auto-refills forever.
+            // Fixed mode: draw exactly the requested count (pool repeats if needed).
+            const category = questionsDB[gameState.category];
+            const count = gameState.unlimited
+                ? category.questions.length
+                : gameState.selectedQuestionsCount;
+            drawQuestions(count);
         }
 
         function shuffleArray(array) {
@@ -4097,10 +4305,16 @@ medical: {
         }
 
         function setupQuizUI() {
-            // Update question counter
-            document.getElementById('total-questions').textContent = gameState.totalQuestions;
-            
-            // Update player info display
+            // Update question counter (∞ in endless mode)
+            document.getElementById('total-questions').textContent = gameState.unlimited ? '∞' : gameState.totalQuestions;
+
+            // Progress label: accuracy in endless mode
+            const progressLabel = document.getElementById('progress-label-text');
+            if (progressLabel) {
+                progressLabel.textContent = gameState.unlimited ? 'نسبة الدقة' : 'التقدم';
+            }
+
+            // Update player info display (adds the endless badge when active)
             updatePlayerInfo();
             
             // Update control buttons
@@ -4118,16 +4332,20 @@ medical: {
             const playerAvatar = document.getElementById('player-avatar');
             const questionContainer = document.getElementById('question-container');
             
+            const endlessBadge = gameState.unlimited
+                ? ' <span class="endless-badge"><i class="fas fa-infinity"></i> لا نهائي</span>'
+                : '';
+
             if (gameState.mode === 'single') {
                 playerNameDisplay.textContent = gameState.player.name;
-                playerMode.textContent = 'لعبة فردية';
+                playerMode.innerHTML = `لعبة فردية${endlessBadge}`;
                 playerAvatar.className = 'player-avatar single';
                 playerAvatar.innerHTML = '<i class="fas fa-user"></i>';
                 questionContainer.className = 'question-container';
             } else {
                 const currentTeam = gameState.currentTeam === 1 ? gameState.team1 : gameState.team2;
                 playerNameDisplay.textContent = currentTeam.name;
-                playerMode.textContent = `دور ${currentTeam.name}`;
+                playerMode.innerHTML = `دور ${currentTeam.name}${endlessBadge}`;
                 playerAvatar.className = `player-avatar team${gameState.currentTeam}`;
                 playerAvatar.innerHTML = '<i class="fas fa-users"></i>';
                 
@@ -4157,10 +4375,15 @@ medical: {
 
         function displayQuestion() {
             if (gameState.currentQuestionIndex >= gameState.questions.length) {
-                endGame();
-                return;
+                if (gameState.unlimited) {
+                    // Endless mode: draw a fresh shuffled deck and keep playing
+                    drawQuestions(questionsDB[gameState.category].questions.length);
+                } else {
+                    endGame();
+                    return;
+                }
             }
-            
+
             const question = gameState.questions[gameState.currentQuestionIndex];
             
             // Update question text
@@ -4178,9 +4401,28 @@ medical: {
             document.getElementById('current-question').textContent = gameState.currentQuestionIndex + 1;
             
             // Update progress
-            const progress = ((gameState.currentQuestionIndex) / gameState.totalQuestions) * 100;
+            let progress;
+            if (gameState.unlimited) {
+                // Endless mode: progress bar shows live accuracy
+                const answered = gameState.mode === 'single'
+                    ? gameState.player.correct + gameState.player.wrong
+                    : gameState.team1.correct + gameState.team1.wrong +
+                      gameState.team2.correct + gameState.team2.wrong;
+                const correctTotal = gameState.mode === 'single'
+                    ? gameState.player.correct
+                    : gameState.team1.correct + gameState.team2.correct;
+                progress = answered > 0 ? Math.round((correctTotal / answered) * 100) : 0;
+            } else {
+                progress = (gameState.currentQuestionIndex / gameState.totalQuestions) * 100;
+            }
             document.getElementById('progress-fill').style.width = `${progress}%`;
             document.getElementById('progress-percentage').textContent = `${Math.round(progress)}%`;
+
+            // Re-trigger question entrance animation
+            const qContainer = document.getElementById('question-container');
+            qContainer.classList.remove('q-enter');
+            void qContainer.offsetWidth;
+            qContainer.classList.add('q-enter');
             
             // Create options
             const optionsGrid = document.getElementById('options-grid');
@@ -4195,6 +4437,7 @@ medical: {
             options.forEach((option, index) => {
                 const button = document.createElement('button');
                 button.className = 'option-btn';
+                button.style.animationDelay = `${index * 0.07}s`;
                 button.innerHTML = `
                     <span>${option}</span>
                     <span class="option-letter">${letters[index]}</span>
@@ -4411,8 +4654,14 @@ medical: {
             const teamsResults = document.getElementById('teams-results');
             
             if (gameState.mode === 'single') {
-                // Single player results
-                const percentage = (gameState.player.score / (gameState.totalQuestions * 10)) * 100;
+                // Single player results (accuracy-based in endless mode,
+                // answered-based when the game ends early)
+                const answered = gameState.player.correct + gameState.player.wrong;
+                const percentage = gameState.unlimited
+                    ? gameState.player.accuracy
+                    : answered > 0
+                      ? (gameState.player.score / (answered * 10)) * 100
+                      : 0;
                 
                 // Determine result type
                 if (percentage >= 80) {
