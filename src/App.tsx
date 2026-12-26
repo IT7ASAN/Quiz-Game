@@ -23,7 +23,7 @@ import type {
 } from './types';
 
 export default function App() {
-    const { user, profile, ready, configured } = useAuth();
+    const { user, profile, ready } = useAuth();
     const [guestMode, setGuestMode] = useState(false);
     const [screen, setScreen] = useState<Screen>('mode');
     const [mode, setMode] = useState<GameMode>('single');
@@ -132,9 +132,10 @@ export default function App() {
         setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }));
 
     // ---------- account gate ----------
-    // If Supabase is configured and there's no session and the user
-    // hasn't chosen guest play → show the auth screen.
-    const needsAuth = configured && ready && !user && !guestMode;
+    // Show the auth screen until the user logs in or chooses guest play.
+    // When Supabase isn't configured yet the screen explains that and
+    // still offers guest play.
+    const needsAuth = ready && !user && !guestMode;
 
     // deep link: ?room=CODE → jump straight to the online lobby
     useEffect(() => {
