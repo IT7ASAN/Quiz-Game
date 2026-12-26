@@ -10,6 +10,7 @@ import {
     type FriendRequest,
     type Profile,
 } from '../lib/account';
+import { requestNotifyPermission } from '../lib/notify';
 
 interface Props {
     onChallenge: (friend: Profile) => void;
@@ -292,6 +293,23 @@ export default function ProfileScreen({ onChallenge, onAdmin, onBack }: Props) {
                         </button>
                     </div>
                 ))}
+            </div>
+
+            <div className="panel" style={{ margin: '0 auto 16px', padding: 18, maxWidth: 520, textAlign: 'center' }}>
+                <button
+                    className="btn btn-ghost"
+                    style={{ width: '100%' }}
+                    onClick={async () => {
+                        const ok = await requestNotifyPermission();
+                        setMsg(ok ? 'تم تفعيل الإشعارات' : 'الإشعارات غير متاحة أو مرفوضة');
+                        setTimeout(() => setMsg(''), 2500);
+                    }}
+                >
+                    <i className="fas fa-bell" /> تفعيل إشعارات المتصفح
+                </button>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.72rem', marginTop: 8 }}>
+                    تصلك إشعارات طلبات الصداقة وتحديات الأصدقاء أثناء استخدام التطبيق
+                </p>
             </div>
 
             <div className="btn-row">

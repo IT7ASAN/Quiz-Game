@@ -3,6 +3,7 @@ import { questionsDB } from '../data/questions';
 import type { PeerSession, RosterEntry, RoomConfig } from '../net/peer';
 import type { CategoryId } from '../types';
 import { updateRoomPlayers } from '../lib/rooms';
+import { notify } from '../lib/notify';
 
 export interface OnlineMeta {
     config: RoomConfig;
@@ -128,13 +129,22 @@ export default function OnlineSetup({ session, role, roomCode, name, onStart, on
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [session, isHost, config, name]);
 
-    // ---------- keep the admin room registry in sync ----------
+    // ---------- keep the admin room registry in sync + join toasts ----------
+    const prevRosterRef = useRef(new Map<string, string>());
     useEffect(() => {
         if (!isHost) return;
         void updateRoomPlayers(
             roomCode,
             roster.map((r) => ({ id: r.id, name: r.name, team: r.team })),
         ).catch(() => {});
+        const prev = prevRosterRef.current;
+        roster.forEach((r) => {
+            if (!prev.has(r.id)) notify(`👤 ${r.name} انضم إلى الغرفة`);
+        });
+        prev.forEach((name, id) => {
+            if (!roster.some((r) => r.id === id)) notify(`👋 ${name} غادر الغرفة`);
+        });
+        prevRosterRef.current = new Map(roster.map((r) => [r.id, r.name]));
     }, [isHost, roster, roomCode]);
 
     // ---------- shared render helpers ----------

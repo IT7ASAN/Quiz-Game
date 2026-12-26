@@ -1279,3 +1279,84 @@ body {
     color: var(--text-dim);
 }
 .admin-legend b { color: var(--text); }
+
+/* ---------- Toasts & update banner ---------- */
+.toast-host {
+    position: fixed;
+    bottom: 18px;
+    inset-inline-start: 50%;
+    transform: translateX(50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 200;
+    width: min(92vw, 420px);
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-strong);
+    border: 1px solid var(--edge-strong);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+    animation: toastIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    pointer-events: auto;
+}
+.toast i { color: var(--amber); }
+.toast-action {
+    margin-inline-start: auto;
+    border: none;
+    background: var(--grad);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: none; }
+}
+
+.update-banner {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: linear-gradient(120deg, #8b5cf6, #d946ef);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.88rem;
+    box-shadow: 0 8px 30px rgba(139, 92, 246, 0.45);
+    animation: toastIn 0.4s both;
+}
+.update-banner button {
+    border: none;
+    background: #fff;
+    color: #6d28d9;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 6px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+@media (max-width: 480px) {
+    .update-banner { font-size: 0.78rem; gap: 8px; padding: 9px 10px; }
+}

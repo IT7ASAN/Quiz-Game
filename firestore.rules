@@ -38,6 +38,20 @@ service cloud.firestore {
         || isAdmin();
     }
 
+    // Challenge invites: sender creates, recipient (or sender) reads/closes
+    match /invites/{id} {
+      allow read: if request.auth != null
+        && (resource.data.to == request.auth.uid
+            || resource.data.from == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string;
+      allow update, delete: if request.auth != null
+        && (resource.data.to == request.auth.uid
+            || resource.data.from == request.auth.uid)
+        || isAdmin();
+    }
+
     // Game rooms registry: readable by admin only; host (room owner)
     // or admin can write. Guests never touch it — the host relays state.
     match /rooms/{code} {

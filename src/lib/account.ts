@@ -4,6 +4,7 @@ import {
     doc,
     getDoc,
     getDocs,
+    onSnapshot,
     query,
     serverTimestamp,
     setDoc,
@@ -211,4 +212,78 @@ export async function deleteUserData(userId: string): Promise<void> {
         ...roomSnap.docs.map((d) => deleteDoc(d.ref)),
         deleteDoc(doc(dbi, 'profiles', userId)),
     ]);
+}
+
+
+// ---------- challenge invites ----------
+
+export interface ChallengeInvite {
+    id: string;
+    from: string;
+    from_name: string;
+    to: string;
+    code: string;
+    accepted?: boolean;
+    created_at?: unknown;
+}
+
+export async function sendChallengeInvite(
+    toUid: string,
+    fromUid: string,
+    fromName: string,
+    code: string,
+): Promise<void> {
+    await setDoc(doc(collection(requireDb(), 'invites')), {
+        from: fromUid,
+        from_name: fromName,
+        to: toUid,
+        code,
+        accepted: false,
+        created_at: serverTimestamp(),
+    });
+}
+
+/** Live feed of invites addressed to me. */
+export function subscribeInvites(
+    uid: string,
+    cb: (invites: ChallengeInvite[]) => void,
+): () => void {
+    const q = query(collection(requireDb(), 'invites'), where('to', '==', uid));
+    return onSnapshot(q, async (snap) => {
+        const list: ChallengeInvite[] = [];
+        for (const d of snap.docs) {
+            list.push({ ...(d.data() as ChallengeInvite), id: d.id });
+        }
+        cb(list);
+    });
+}
+
+export async function closeInvite(id: string): Promise<void> {
+    await updateDoc(doc(requireDb(), 'invites', id), { accepted: true });
+}
+
+/** Live feed of pending friend requests addressed to me (with requester profile). */
+export function subscribePendingRequests(
+    uid: string,
+    cb: (reqs: FriendRequest[]) => void,
+): () => void {
+    const q = query(
+        collection(requireDb(), 'friendships'),
+        where('addressee_id', '==', uid),
+        where('status', '==', 'pending'),
+    );
+    return onSnapshot(q, async (snap) => {
+        const reqs: FriendRequest[] = [];
+        for (const d of snap.docs) {
+            const f = d.data();
+            reqs.push({
+                id: d.id,
+                requester_id: f.requester_id,
+                addressee_id: f.addressee_id,
+                status: 'pending',
+                other: (await getProfileDoc(f.requester_id)) ?? undefined,
+            });
+        }
+        cb(reqs);
+    });
 }

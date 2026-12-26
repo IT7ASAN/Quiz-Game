@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run build
 
+# version marker — the app polls this to notify users about new deploys
+node -e "require('fs').writeFileSync('dist/version.json', JSON.stringify({ builtAt: new Date().toISOString() }))"
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"

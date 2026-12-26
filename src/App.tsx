@@ -10,7 +10,16 @@ import OnlineGame from './components/OnlineGame';
 import AuthScreen from './components/AuthScreen';
 import ProfileScreen from './components/ProfileScreen';
 import AdminScreen from './components/AdminScreen';
+import ToastHost from './components/ToastHost';
 import { useAuth } from './auth/AuthContext';
+import { notify } from './lib/notify';
+import {
+    closeInvite,
+    sendChallengeInvite,
+    subscribeInvites,
+    subscribePendingRequests,
+    type ChallengeInvite,
+} from './lib/account';
 import type { Profile } from './lib/account';
 import { PeerSession, type SessionRole } from './net/peer';
 import { LIMITS } from './game/engine';
@@ -50,6 +59,7 @@ export default function App() {
     const [onlineCategory, setOnlineCategory] = useState<CategoryId | null>(null);
     const [onlineCount, setOnlineCount] = useState(10);
     const [onlineMeta, setOnlineMeta] = useState<OnlineMeta | null>(null);
+    const [updateAvail, setUpdateAvail] = useState(false);
 
     // apply theme to <html>
     useEffect(() => {
@@ -160,7 +170,7 @@ export default function App() {
     }, []);
 
     // ---------- friend challenge (creates a room as host) ----------
-    const challengeFriend = useCallback(async (_friend: Profile) => {
+    const challengeFriend = useCallback(async (friend: Profile) => {
         const { session: s, code } = await PeerSession.createRoom({ format: 'ffa', teamCount: 1, teamSize: 1 });
         setSession(s);
         setOnlineRole('host');
@@ -168,7 +178,91 @@ export default function App() {
         setRoomCode(code);
         setOnlineCategory(null);
         setScreen('online-setup');
-    }, [profile]);
+        if (user?.uid && friend.id !== user.uid) {
+            void sendChallengeInvite(
+                friend.id,
+                user.uid,
+                profile?.display_name || profile?.username || 'صديق',
+                code,
+            ).catch(() => {});
+        }
+    }, [profile, user]);
+
+    // ---------- update check: poll version.json, banner when newer build exists ----------
+    useEffect(() => {
+        const check = async () => {
+            try {
+                const r = await fetch(`${import.meta.env.BASE_URL}version.json?_=${Date.now()}`, {
+                    cache: 'no-store',
+                });
+                if (!r.ok) return;
+                const v = (await r.json()) as { builtAt?: string };
+                if (v.builtAt && v.builtAt > __BUILD_TIME__) setUpdateAvail(true);
+            } catch {
+                /* offline or not deployed yet */
+            }
+        };
+        void check();
+        const id = setInterval(check, 60000);
+        const onVis = () => {
+            if (document.visibilityState === 'visible') void check();
+        };
+        document.addEventListener('visibilitychange', onVis);
+        return () => {
+            clearInterval(id);
+            document.removeEventListener('visibilitychange', onVis);
+        };
+    }, []);
+
+    // ---------- friend request notifications ----------
+    useEffect(() => {
+        if (!user) return;
+        const seen = new Set<string>();
+        let first = true;
+        return subscribePendingRequests(user.uid, (reqs) => {
+            reqs.forEach((r) => {
+                if (seen.has(r.id)) return;
+                seen.add(r.id);
+                if (first) return;
+                const name = r.other?.display_name || r.other?.username || 'لاعب';
+                notify(`📩 طلب صداقة جديد من ${name}`);
+            });
+            first = false;
+        });
+    }, [user]);
+
+    // ---------- challenge invite notifications ----------
+    const joinInvite = useCallback(
+        async (inv: ChallengeInvite) => {
+            try {
+                const session = await PeerSession.joinRoom(inv.code);
+                void closeInvite(inv.id).catch(() => {});
+                onlineReady(session, 'guest', profileName || 'لاعب');
+            } catch {
+                notify('تعذر الانضمام — الغرفة قد تكون ممتلئة أو منتهية');
+            }
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [profileName],
+    );
+
+    useEffect(() => {
+        if (!user) return;
+        const seen = new Set<string>();
+        let first = true;
+        return subscribeInvites(user.uid, (invites) => {
+            invites.forEach((inv) => {
+                if (inv.accepted || seen.has(inv.id)) return;
+                seen.add(inv.id);
+                if (first) return;
+                notify(`⚔️ ${inv.from_name} يتحداك للعب!`, {
+                    label: 'انضم للغرفة',
+                    run: () => void joinInvite(inv),
+                });
+            });
+            first = false;
+        });
+    }, [user, joinInvite]);
 
     return (
         <div className="page">
@@ -292,6 +386,16 @@ export default function App() {
 
             {!needsAuth && screen === 'admin' && (
                 <AdminScreen onBack={() => setScreen('mode')} />
+            )}
+
+            <ToastHost />
+
+            {updateAvail && (
+                <div className="update-banner">
+                    <i className="fas fa-arrows-rotate" />
+                    <span>تحديث جديد متوفر للعبة</span>
+                    <button onClick={() => window.location.reload()}>حدّث الآن</button>
+                </div>
             )}
 
             {!needsAuth && screen === 'results' && result && (
