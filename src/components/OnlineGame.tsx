@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PeerSession } from '../net/peer';
 import type { CategoryId, Question } from '../types';
 import { questionsDB } from '../data/questions';
+import { useAuth } from '../auth/AuthContext';
 import { createDeck, drawQuestions } from '../game/engine';
 import {
     playCorrectSound,
@@ -78,6 +79,11 @@ export default function OnlineGame({
     onExit,
 }: Props) {
     const isHost = role === 'host';
+    const { profile } = useAuth();
+    const myAvatar =
+        profile?.avatar_url && myName === (profile.display_name || profile.username)
+            ? profile.avatar_url
+            : null;
 
     // ---------- shared UI state ----------
     const [phase, setPhase] = useState<Phase>('asking');
@@ -545,7 +551,9 @@ export default function OnlineGame({
             {/* top bar */}
             <div className="quiz-topbar">
                 <span className="hud-chip">
-                    <span className="team-dot blue" /> {myName}
+                    <span className="team-dot blue" />
+                    {myAvatar && <img className="hud-avatar" src={myAvatar} alt="" />}
+                    {myName}
                 </span>
                 <span className="hud-chip score">
                     <i className="fas fa-star" /> {myScore.score}

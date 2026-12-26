@@ -23,6 +23,7 @@ import type {
     TeamStats,
 } from '../types';
 import { questionsDB } from '../data/questions';
+import { useAuth } from '../auth/AuthContext';
 
 interface Props {
     mode: GameMode;
@@ -49,6 +50,8 @@ const DIFFICULTY_LABEL: Record<Question['difficulty'], string> = {
 
 export default function QuizScreen(props: Props) {
     const { mode, category, unlimited, questionCount, settings } = props;
+    const { profile } = useAuth();
+    const myDisplayName = profile?.display_name || profile?.username || '';
 
     // ---- deck & position ----
     const [queue, setQueue] = useState<Question[]>(() => {
@@ -265,6 +268,8 @@ export default function QuizScreen(props: Props) {
 
     const activeTeam = currentTeam === 1 ? team1 : team2;
     const displayName = mode === 'single' ? player.name : activeTeam.name;
+    const showAvatar =
+        !!profile?.avatar_url && displayName === myDisplayName;
     const displayScore = mode === 'single' ? player.score : activeTeam.score;
     const displayCorrect = mode === 'single' ? player.correct : activeTeam.correct;
 
@@ -278,7 +283,12 @@ export default function QuizScreen(props: Props) {
             {/* HUD */}
             <div className="quiz-topbar">
                 <span className="hud-chip">
-                    <i className="fas fa-user" /> {displayName}
+                    {showAvatar ? (
+                        <img className="hud-avatar" src={profile!.avatar_url!} alt="" />
+                    ) : (
+                        <i className="fas fa-user" />
+                    )}{' '}
+                    {displayName}
                 </span>
                 {unlimited && (
                     <span className="hud-chip endless">
