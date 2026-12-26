@@ -108,7 +108,7 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 16px 48px;
+    padding:  calc(24px + env(safe-area-inset-top, 0px)) 16px  calc(48px + env(safe-area-inset-bottom, 0px));
 }
 
 .screen {
@@ -292,7 +292,7 @@ body {
 
 .watermark {
     position: fixed;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     inset-inline-start: 16px;
     z-index: 2;
     color: var(--text-dim);
@@ -1283,7 +1283,7 @@ body {
 /* ---------- Toasts & update banner ---------- */
 .toast-host {
     position: fixed;
-    bottom: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     inset-inline-start: 50%;
     transform: translateX(50%);
     display: flex;
@@ -1331,7 +1331,7 @@ body {
 
 .update-banner {
     position: fixed;
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
     inset-inline: 0;
     z-index: 300;
     display: flex;
@@ -1359,4 +1359,30 @@ body {
 }
 @media (max-width: 480px) {
     .update-banner { font-size: 0.78rem; gap: 8px; padding: 9px 10px; }
+}
+
+/* ---------- splash while auth resolves ---------- */
+.splash {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    gap: 4px;
+}
+
+.splash .hero-emblem {
+    margin-bottom: 8px;
+}
+
+.splash-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    background: linear-gradient(120deg, #a78bfa, #22d3ee);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 0.5px;
 }

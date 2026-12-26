@@ -34,7 +34,13 @@ import type {
 
 export default function App() {
     const { user, profile, ready } = useAuth();
-    const [guestMode, setGuestMode] = useState(false);
+    const [guestMode, setGuestMode] = useState(
+        () => localStorage.getItem('quizGuest') === '1',
+    );
+    const enterGuestMode = useCallback(() => {
+        localStorage.setItem('quizGuest', '1');
+        setGuestMode(true);
+    }, []);
     const [screen, setScreen] = useState<Screen>('mode');
     const [mode, setMode] = useState<GameMode>('single');
     const [playerName, setPlayerName] = useState('');
@@ -159,15 +165,16 @@ export default function App() {
     // When Firebase isn't configured yet the screen explains that and
     // still offers guest play.
     const needsAuth = ready && !user && !guestMode;
+    const showSplash = !ready;
 
     // deep link: ?room=CODE → jump straight to the online lobby
     useEffect(() => {
         const room = new URLSearchParams(window.location.search).get('room');
         if (room) {
-            setGuestMode(true);
+            enterGuestMode();
             setScreen('online-lobby');
         }
-    }, []);
+    }, [enterGuestMode]);
 
     // ---------- friend challenge (creates a room as host) ----------
     const challengeFriend = useCallback(async (friend: Profile) => {
@@ -272,7 +279,16 @@ export default function App() {
                 <div className="blob b3" />
             </div>
 
-            {needsAuth && <AuthScreen onGuest={() => setGuestMode(true)} />}
+            {showSplash && (
+                <div className="splash">
+                    <div className="hero-emblem">
+                        <i className="fa-solid fa-trophy" />
+                    </div>
+                    <h1 className="splash-title">تحدي المعلومات</h1>
+                </div>
+            )}
+
+            {needsAuth && <AuthScreen onGuest={enterGuestMode} />}
 
             {!needsAuth && screen === 'mode' && (
                 <ModeSelect
@@ -285,7 +301,7 @@ export default function App() {
             {user && !needsAuth && ['mode', 'online-lobby', 'online-setup', 'name', 'category'].includes(screen) && (
                 <button
                     className="ctrl-btn"
-                    style={{ position: 'fixed', top: 16, insetInlineEnd: 16, zIndex: 50, width: 46, height: 46, borderRadius: '50%' }}
+                    style={{ position: 'fixed', top: 'calc(16px + env(safe-area-inset-top, 0px))', insetInlineEnd: 16, zIndex: 50, width: 46, height: 46, borderRadius: '50%' }}
                     onClick={() => setScreen('profile')}
                     title="حسابي"
                 >
