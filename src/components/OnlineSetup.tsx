@@ -1,52 +1,179 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { questionsDB } from '../data/questions';
-import type { PeerSession } from '../net/peer';
+import type { PeerSession, RosterEntry, RoomConfig } from '../net/peer';
 import type { CategoryId } from '../types';
+
+export interface OnlineMeta {
+    config: RoomConfig;
+    roster: RosterEntry[];
+    me: RosterEntry;
+}
 
 interface Props {
     session: PeerSession;
     role: 'host' | 'guest';
     roomCode: string;
-    onStart: (category: CategoryId, count: number) => void;
+    name: string;
+    onStart: (category: CategoryId, count: number, meta?: OnlineMeta) => void;
     onExit: () => void;
 }
 
-export default function OnlineSetup({ session, role, roomCode, onStart, onExit }: Props) {
+const FORMAT_LABEL: Record<RoomConfig['format'], string> = {
+    ffa: 'كل ضد الكل',
+    teams: 'فريق ضد فريق',
+};
+
+export default function OnlineSetup({ session, role, roomCode, name, onStart, onExit }: Props) {
     const [category, setCategory] = useState<CategoryId | null>(null);
     const [count, setCount] = useState(10);
-    const [oppJoined, setOppJoined] = useState(false);
+    const [roster, setRoster] = useState<RosterEntry[]>([]);
+    const [me, setMe] = useState<RosterEntry | null>(null);
 
-    // Guest: wait for the host's 'start' message
+    const isHost = role === 'host';
+    const config = session.config;
+
+    // ---------- guest: say hello, learn our seat ----------
     useEffect(() => {
-        if (role !== 'guest') return;
-        session.send('hello', { name: 'الضيف' });
+        if (isHost) return;
+        session.send('hello', { name });
+        session.on('welcome', (p) => {
+            const w = p as {
+                playerId?: string; name?: string; team?: string | number;
+                config?: RoomConfig; roster?: RosterEntry[];
+            };
+            if (w.config) session.config = w.config;
+            const myId = w.playerId ?? session.myId();
+            const entry: RosterEntry = { id: myId, name, team: w.team ?? myId };
+            setMe(entry);
+            session.meta.me = entry;
+            if (Array.isArray(w.roster)) setRoster(w.roster);
+        });
         session.on('start', (p) => {
-            const s = p as { category?: CategoryId; count?: number };
-            if (s.category) onStart(s.category, s.count ?? 10);
+            const s = p as {
+                category?: CategoryId; count?: number;
+                config?: RoomConfig; roster?: RosterEntry[];
+            };
+            if (!s.category) return;
+            if (s.config) session.config = s.config;
+            if (Array.isArray(s.roster)) setRoster(s.roster);
+            onStart(s.category, s.count ?? 10, {
+                config: s.config ?? session.config ?? { format: 'ffa', teamCount: 1, teamSize: 1 },
+                roster: s.roster ?? [],
+                me: (session.meta.me as RosterEntry) ?? { id: session.myId(), name, team: session.myId() },
+            });
         });
-        session.on('hello', () => setOppJoined(true));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [session, role]);
+    }, [session, isHost]);
 
-    // Host: detect guest join / leave
+    // ---------- host: assign seats, welcome each guest ----------
+    const rosterRef = useRef(new Map<string, RosterEntry>());
+    const joinOrderRef = useRef<string[]>([]);
+    const [, forceRender] = useState(0);
+
+    const hostTeam = (): string | number =>
+        config?.format === 'teams' ? 1 : 'host';
+
+    const publishRoster = () => {
+        const all: RosterEntry[] = [
+            { id: 'host', name, team: hostTeam(), isHost: true },
+            ...rosterRef.current.values(),
+        ];
+        setRoster(all);
+        session.meta.roster = rosterRef.current;
+        return all;
+    };
+
     useEffect(() => {
-        if (role !== 'host') return;
-        session.on('hello', () => {
-            setOppJoined(true);
-            session.send('welcome', { name: 'المضيف' });
-        });
-        session.on('__close', () => setOppJoined(false));
-        session.on('__error', () => setOppJoined(false));
-    }, [session, role]);
+        if (!isHost) return;
 
-    if (role === 'guest') {
+        session.on('__join', (_p, from) => {
+            if (from && !rosterRef.current.has(from) && !joinOrderRef.current.includes(from)) {
+                joinOrderRef.current.push(from);
+                forceRender((n) => n + 1);
+            }
+        });
+
+        session.on('hello', (p, from) => {
+            if (!from) return;
+            const pname = typeof p.name === 'string' && p.name ? p.name : 'لاعب';
+            if (!joinOrderRef.current.includes(from)) joinOrderRef.current.push(from);
+            const idx = joinOrderRef.current.indexOf(from);
+            const team =
+                config?.format === 'teams'
+                    ? (idx % (config.teamCount || 2)) + 1
+                    : from;
+            rosterRef.current.set(from, { id: from, name: pname, team });
+            publishRoster();
+
+            session.send(
+                'welcome',
+                {
+                    playerId: from,
+                    name,
+                    team,
+                    config: session.config,
+                    roster: publishRoster(),
+                },
+                from,
+            );
+        });
+
+        session.on('__leave', (_p, from) => {
+            if (from && rosterRef.current.delete(from)) {
+                joinOrderRef.current = joinOrderRef.current.filter((id) => id !== from);
+                publishRoster();
+            }
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [session, isHost, config, name]);
+
+    // ---------- shared render helpers ----------
+    const neededGuests =
+        config?.format === 'teams'
+            ? Math.max(0, (config.teamCount || 2) * (config.teamSize || 1) - 1)
+            : 1;
+    const enoughPlayers = isHost
+        ? config?.format === 'teams'
+            ? roster.length >= (config.teamCount || 2) * (config.teamSize || 1)
+            : roster.length >= 2
+        : !!me;
+
+    const rosterList = (
+        <div className="roster-list">
+            {roster.map((r) => (
+                <span className={`roster-chip${r.isHost ? ' host' : ''}`} key={r.id}>
+                    <i className="fas fa-user" /> {r.name}
+                    {config?.format === 'teams' && (
+                        <em>فريق {r.team}</em>
+                    )}
+                </span>
+            ))}
+            {isHost && roster.length === 0 && (
+                <span className="roster-chip empty"><i className="fas fa-hourglass-half" /> بانتظار اللاعبين...</span>
+            )}
+        </div>
+    );
+
+    const configLine = config && (
+        <p className="subtitle" style={{ fontSize: '0.8rem' }}>
+            <i className="fas fa-sliders" /> {FORMAT_LABEL[config.format]}
+            {config.format === 'teams' && ` — ${config.teamCount} فرق × ${config.teamSize} لاعبين`}
+            {' '}• الغرفة <strong dir="ltr">{roomCode}</strong>
+        </p>
+    );
+
+    if (!isHost) {
         return (
             <section className="screen">
                 <span className="kicker">
                     <i className="fas fa-hourglass-half" /> غرفة {roomCode}
                 </span>
                 <h2 className="title-lg display">بانتظار المضيف...</h2>
-                <p className="subtitle">تم الاتصال بالغرفة — المضيف يختار المجال ويفتتح اللعبة</p>
+                <p className="subtitle">
+                    تم الاتصال بالغرفة — {roster.length > 0 ? `${roster.length} لاعب في الغرفة` : 'المضيف يجهّز اللعب'}
+                </p>
+                {configLine}
+                {rosterList}
                 <div className="btn-row">
                     <button className="btn btn-ghost" onClick={onExit}>
                         <i className="fas fa-door-open" /> خروج
@@ -61,16 +188,17 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
             <span className="kicker">
                 <i className="fas fa-wifi" /> أنت المضيف — غرفة {roomCode}
             </span>
-            <h2 className="title-lg display">شارك الكود مع صديقك</h2>
+            <h2 className="title-lg display">جهّز غرفتك وابدأ</h2>
             <p className="subtitle">
-                {oppJoined
-                    ? '✓ انضم صديقك — اختر المجال وابدأ'
-                    : 'بانتظار انضمام صديقك... شارك هذا الكود:'}
+                {enoughPlayers
+                    ? 'اكتمل العدد — اختر المجال وابدأ التحدي'
+                    : `شارک الكود — يلزم ${neededGuests > 0 ? neededGuests : 1}+ لاعبين في الغرفة`}
             </p>
+            {configLine}
 
             <div
                 className="panel"
-                style={{ margin: '18px auto', padding: '20px', maxWidth: 340, textAlign: 'center' }}
+                style={{ margin: '14px auto', padding: '18px', maxWidth: 380, textAlign: 'center' }}
             >
                 <div
                     style={{
@@ -103,12 +231,14 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                             void navigator.clipboard?.writeText(url);
                         }}
                     >
-                        <i className="fas fa-link" /> نسخ رابط التحدي
+                        <i className="fas fa-link" /> نسخ رابط الغرفة
                     </button>
                 </div>
             </div>
 
-            <div className="category-grid">
+            {rosterList}
+
+            <div className="category-grid" style={{ marginTop: 16 }}>
                 {(Object.keys(questionsDB) as CategoryId[]).map((id) => {
                     const cat = questionsDB[id];
                     return (
@@ -143,10 +273,10 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                 >
                     <i className="fas fa-plus" />
                 </button>
-                <span className="subtitle" style={{ margin: 0 }}>سؤالاً</span>
+                <span className="subtitle" style={{ margin: 0 }}>سؤالاً لكل لاعب</span>
             </div>
 
-            {!oppJoined && (
+            {!enoughPlayers && (
                 <div
                     className="panel"
                     style={{
@@ -160,9 +290,9 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                 >
                     <i className="fas fa-user-clock" style={{ color: 'var(--amber)', fontSize: '1.2rem' }} />
                     <div style={{ fontSize: '0.85rem' }}>
-                        <strong>اللاعب الآخر لم يدخل الغرفة بعد</strong>
+                        <strong>اللاعبون لم يكتملوا بعد</strong>
                         <div style={{ color: 'var(--text-dim)', fontSize: '0.75rem', marginTop: 2 }}>
-                            لا يمكن بدء اللعبة أو عرض الأسئلة حتى يتصل صديقك بالغرفة
+                            لا يمكن بدء اللعبة أو عرض الأسئلة حتى يكتمل عدد الغرفة
                         </div>
                     </div>
                 </div>
@@ -171,12 +301,23 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
             <div className="btn-row">
                 <button
                     className="btn btn-primary"
-                    disabled={!category || !oppJoined}
-                    style={!category || !oppJoined ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                    disabled={!category || !enoughPlayers}
+                    style={!category || !enoughPlayers ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                     onClick={() => {
-                        if (!category || !oppJoined) return;
-                        session.send('start', { category, count });
-                        onStart(category, count);
+                        if (!category || !enoughPlayers) return;
+                        const all = publishRoster();
+                        const meEntry: RosterEntry = { id: 'host', name, team: hostTeam(), isHost: true };
+                        session.send('start', {
+                            category,
+                            count,
+                            config: session.config,
+                            roster: all,
+                        });
+                        onStart(category, count, {
+                            config: session.config ?? { format: 'ffa', teamCount: 1, teamSize: 1 },
+                            roster: all,
+                            me: meEntry,
+                        });
                     }}
                 >
                     <i className="fas fa-play" /> ابدأ التحدي
@@ -186,9 +327,9 @@ export default function OnlineSetup({ session, role, roomCode, onStart, onExit }
                 </button>
             </div>
 
-            {!oppJoined && (
+            {!enoughPlayers && (
                 <p className="subtitle" style={{ marginTop: 12, fontSize: '0.75rem' }}>
-                    <i className="fas fa-lock" /> زر البدء مقفل حتى دخول صديقك
+                    <i className="fas fa-lock" /> زر البدء مقفل حتى اكتمال عدد اللاعبين
                 </p>
             )}
         </section>

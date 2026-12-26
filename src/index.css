@@ -1065,3 +1065,162 @@ body {
     box-shadow: 0 0 10px rgba(139, 92, 246, 0.45);
     flex-shrink: 0;
 }
+
+/* ---------- Online: roster / scores / watch / standings ---------- */
+.roster-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 14px 0;
+}
+
+.roster-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.roster-chip i { color: var(--cyan); font-size: 0.75rem; }
+.roster-chip em {
+    font-style: normal;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.18);
+    color: #c4b5fd;
+}
+.roster-chip.host { border-color: rgba(245, 158, 11, 0.5); }
+.roster-chip.host em { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+.roster-chip.empty { color: var(--text-dim); border-style: dashed; }
+
+.score-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.score-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-dim);
+}
+
+.score-chip b { color: var(--amber); font-size: 0.95rem; }
+.score-chip.mine {
+    border-color: rgba(16, 185, 129, 0.55);
+    color: var(--text);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+}
+.score-chip.mine b { color: var(--green); }
+
+.watch-panel {
+    margin-top: 16px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    backdrop-filter: blur(10px);
+}
+
+.watch-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+}
+.watch-title i { color: var(--cyan); }
+.watch-title .ctrl-btn { margin-inline-start: auto; }
+
+.watch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.watch-card {
+    background: var(--panel-strong);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+}
+
+.watch-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.watch-name { font-weight: 800; color: var(--cyan); }
+.watch-ok { color: var(--green); font-weight: 800; font-size: 0.72rem; }
+.watch-bad { color: var(--red); font-weight: 800; font-size: 0.72rem; }
+.watch-think { color: var(--amber); font-weight: 700; font-size: 0.72rem; }
+.watch-q { color: var(--text); font-weight: 600; line-height: 1.5; }
+.watch-chosen { color: var(--text-dim); margin-top: 4px; }
+.watch-correct { color: var(--green); margin-top: 4px; font-weight: 700; }
+
+.standings {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.standing-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    padding: 14px 18px;
+    backdrop-filter: blur(10px);
+}
+
+.standing-card.first {
+    border-color: rgba(245, 158, 11, 0.55);
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.15);
+    background: linear-gradient(120deg, rgba(245, 158, 11, 0.08), var(--panel));
+}
+
+.standing-rank {
+    font-family: 'Changa', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-dim);
+    min-width: 38px;
+}
+.standing-card.first .standing-rank { color: var(--amber); }
+
+.standing-main { flex: 1; }
+.standing-name { font-weight: 800; font-size: 1rem; }
+.standing-members { color: var(--text-dim); font-weight: 400; font-size: 0.75rem; }
+.standing-sub { color: var(--text-dim); font-size: 0.75rem; margin-top: 3px; }
+.standing-score {
+    font-family: 'Changa', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--amber);
+}

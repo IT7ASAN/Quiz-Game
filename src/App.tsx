@@ -5,7 +5,7 @@ import CategorySelect from './components/CategorySelect';
 import QuizScreen from './components/QuizScreen';
 import ResultsScreen from './components/ResultsScreen';
 import OnlineLobby from './components/OnlineLobby';
-import OnlineSetup from './components/OnlineSetup';
+import OnlineSetup, { type OnlineMeta } from './components/OnlineSetup';
 import OnlineGame from './components/OnlineGame';
 import AuthScreen from './components/AuthScreen';
 import ProfileScreen from './components/ProfileScreen';
@@ -48,6 +48,7 @@ export default function App() {
     const [roomCode, setRoomCode] = useState('');
     const [onlineCategory, setOnlineCategory] = useState<CategoryId | null>(null);
     const [onlineCount, setOnlineCount] = useState(10);
+    const [onlineMeta, setOnlineMeta] = useState<OnlineMeta | null>(null);
 
     // apply theme to <html>
     useEffect(() => {
@@ -121,9 +122,10 @@ export default function App() {
         setScreen('online-setup');
     };
 
-    const onlineStart = (cat: CategoryId, count: number) => {
+    const onlineStart = (cat: CategoryId, count: number, meta?: OnlineMeta) => {
         setOnlineCategory(cat);
         setOnlineCount(count);
+        setOnlineMeta(meta ?? null);
         setScreen('online-game');
     };
 
@@ -158,7 +160,7 @@ export default function App() {
 
     // ---------- friend challenge (creates a room as host) ----------
     const challengeFriend = useCallback(async (_friend: Profile) => {
-        const { session: s, code } = await PeerSession.createRoom();
+        const { session: s, code } = await PeerSession.createRoom({ format: 'ffa', teamCount: 1, teamSize: 1 });
         setSession(s);
         setOnlineRole('host');
         setOnlineName(profile?.display_name || profile?.username || 'المضيف');
@@ -267,6 +269,7 @@ export default function App() {
                     session={session}
                     role={onlineRole}
                     roomCode={roomCode}
+                    name={onlineName}
                     onStart={onlineStart}
                     onExit={onlineExit}
                 />
@@ -280,6 +283,7 @@ export default function App() {
                     category={onlineCategory}
                     questionCount={onlineCount}
                     roomCode={roomCode}
+                    meta={onlineMeta ?? undefined}
                     onExit={onlineExit}
                 />
             )}

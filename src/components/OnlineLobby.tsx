@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { PeerSession, type SessionRole } from '../net/peer';
+import { PeerSession, type RoomConfig, type SessionRole } from '../net/peer';
 
 interface Props {
     onReady: (session: PeerSession, role: SessionRole, name: string) => void;
     onBack: () => void;
     initialName?: string;
 }
+
+const FORMATS: { id: RoomConfig['format']; title: string; desc: string; icon: string }[] = [
+    { id: 'ffa', title: 'كل ضد الكل', desc: 'كل لاعب يجيب بمفرده — الأعلى نقاطاً يفوز', icon: 'fa-user-secret' },
+    { id: 'teams', title: 'فريق ضد فريق', desc: 'فرقاء يتعاونون — مجموع النقاط يحسم النتيجة', icon: 'fa-people-group' },
+];
 
 export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
     const roomParam = new URLSearchParams(window.location.search).get('room');
@@ -15,14 +20,23 @@ export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
+    // room settings — host only, locked once the room is created
+    const [format, setFormat] = useState<RoomConfig['format']>('ffa');
+    const [teamCount, setTeamCount] = useState(2);
+    const [teamSize, setTeamSize] = useState(2);
+
+    const totalPlayers = format === 'teams' ? teamCount * teamSize : null;
+
     const create = async () => {
         setBusy(true);
         setError('');
         try {
-            const { session, code: roomCode } = await PeerSession.createRoom();
+            const config: RoomConfig =
+                format === 'teams'
+                    ? { format, teamCount, teamSize }
+                    : { format, teamCount: 1, teamSize: 1 };
+            const { session } = await PeerSession.createRoom(config);
             onReady(session, 'host', name.trim() || 'المضيف');
-            // stash code on session for the UI
-            (session as unknown as { roomCode?: string }).roomCode = roomCode;
         } catch (e) {
             setError(e instanceof Error ? e.message : 'تعذر إنشاء الغرفة');
             setBusy(false);
@@ -50,13 +64,12 @@ export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
             <span className="kicker">
                 <i className="fas fa-globe" /> لعب جماعي عن بعد
             </span>
-            <h2 className="title-lg display">العب مع صديقك — أي جهازين</h2>
+            <h2 className="title-lg display">افتح غرفة وتحدَّ</h2>
             <p className="subtitle">
-                أنشئ غرفة بكود قصير وشاركه، أو أدخل كود صديقك للانضمام.
-                اللعب مباشر بين جهازين بدون وسيط.
+                أنشئ غرفة، حدّد نظام اللعب وعدد اللاعبين، وشارك الكود — أو انضم بكود صديقك.
             </p>
 
-            <div className="input-wrap" style={{ maxWidth: 420 }}>
+            <div className="input-wrap" style={{ maxWidth: 460 }}>
                 <input
                     className="field"
                     type="text"
@@ -81,12 +94,59 @@ export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
                         style={{ padding: '18px 10px' }}
                         onClick={() => setTab('join')}
                     >
-                        <div className="mode-title" style={{ fontSize: '1rem' }}
-                        >
+                        <div className="mode-title" style={{ fontSize: '1rem' }}>
                             <i className="fas fa-sign-in-alt" /> انضم بكود
                         </div>
                     </button>
                 </div>
+
+                {tab === 'create' && (
+                    <div className="panel" style={{ marginTop: 14, padding: '16px 18px', textAlign: 'start' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.85rem', marginBottom: 10, color: 'var(--text-dim)' }}>
+                            <i className="fas fa-sliders" /> إعدادات الغرفة — للمضيف فقط
+                        </div>
+
+                        <div className="mode-grid" style={{ marginTop: 0, gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                            {FORMATS.map((f) => (
+                                <button
+                                    key={f.id}
+                                    className={`card mode-card${format === f.id ? ' selected' : ''}`}
+                                    style={{ padding: '14px 10px', textAlign: 'center' }}
+                                    onClick={() => setFormat(f.id)}
+                                >
+                                    <div className="mode-icon" style={{ width: 52, height: 52, fontSize: '1.2rem', margin: '0 auto 8px', borderRadius: 14 }}>
+                                        <i className={`fas ${f.icon}`} />
+                                    </div>
+                                    <div className="mode-title" style={{ fontSize: '0.95rem' }}>{f.title}</div>
+                                    <div className="mode-desc" style={{ fontSize: '0.7rem', marginTop: 4 }}>{f.desc}</div>
+                                </button>
+                            ))}
+                        </div>
+
+                        {format === 'teams' && (
+                            <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
+                                <div className="stepper">
+                                    <span className="subtitle" style={{ margin: 0, fontSize: '0.8rem' }}>عدد الفرق</span>
+                                    <button className="stepper-btn" disabled={teamCount <= 2} onClick={() => setTeamCount((c) => Math.max(2, c - 1))}><i className="fas fa-minus" /></button>
+                                    <span className="count-value">{teamCount}</span>
+                                    <button className="stepper-btn" disabled={teamCount >= 4} onClick={() => setTeamCount((c) => Math.min(4, c + 1))}><i className="fas fa-plus" /></button>
+                                </div>
+                                <div className="stepper">
+                                    <span className="subtitle" style={{ margin: 0, fontSize: '0.8rem' }}>لاعب لكل فريق</span>
+                                    <button className="stepper-btn" disabled={teamSize <= 1} onClick={() => setTeamSize((c) => Math.max(1, c - 1))}><i className="fas fa-minus" /></button>
+                                    <span className="count-value">{teamSize}</span>
+                                    <button className="stepper-btn" disabled={teamSize >= 4 || teamCount * (teamSize + 1) > 8} onClick={() => setTeamSize((c) => Math.min(4, c + 1))}><i className="fas fa-plus" /></button>
+                                </div>
+                            </div>
+                        )}
+
+                        <p style={{ textAlign: 'center', marginTop: 12, fontSize: '0.8rem', color: 'var(--text-dim)' }}>
+                            {format === 'ffa'
+                                ? 'أي عدد من اللاعبين (2+) — كل لاعب يجيب على أسئلته بنفسه'
+                                : `إجمالي ${totalPlayers} لاعبين (${teamCount} فرق × ${teamSize}) — التوزيع تلقائي بترتيب الانضمام`}
+                        </p>
+                    </div>
+                )}
 
                 {tab === 'join' && (
                     <input

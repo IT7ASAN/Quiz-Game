@@ -49,7 +49,7 @@ export default function ModeSelect({ onSelect, onOnline }: Props) {
                 </button>
 
                 <button
-                    className="card mode-room mode-in"
+                    className="card mode-card mode-room mode-in"
                     style={{ animationDelay: '0.15s' }}
                     onClick={onOnline}
                 >
