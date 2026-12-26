@@ -17,6 +17,7 @@ import {
 import { auth, isFirebaseConfigured } from '../lib/firebase';
 import {
     createProfile,
+    ensureAdminRole,
     getMyProfile,
     isUsernameTaken,
     updateProfile,
@@ -51,6 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
         }
         let p = await getMyProfile(user.uid);
+        if (p?.username === 'it7asan' && p.role !== 'admin') {
+            await ensureAdminRole(user.uid).catch(() => {});
+            p = await getMyProfile(user.uid);
+        }
+        if (p?.banned) {
+            await signOut(auth!).catch(() => {});
+            setProfile(null);
+            return;
+        }
         if (!p) {
             // profile doc missing — create from auth metadata
             const username =

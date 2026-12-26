@@ -1,12 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Profiles: signed-in users can read all, write only their own
+
+    function isAdmin() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profiles: signed-in users can read all (needed for friend search),
+    // write only their own display fields. Admin gets full control.
     match /profiles/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid;
-      allow delete: if false;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      // self-update: only cosmetic fields
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['display_name', 'avatar_url']);
+      // self-promotion to admin — only for the it7asan account
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role == 'admin'
+        && resource.data.username == 'it7asan';
+      // admin: full control
+      allow update, delete: if isAdmin();
     }
+
     // Friendships: participants can read/write their own rows
     match /friendships/{id} {
       allow read: if request.auth != null
@@ -16,7 +34,18 @@ service cloud.firestore {
         && request.resource.data.requester_id == request.auth.uid;
       allow update, delete: if request.auth != null
         && (resource.data.requester_id == request.auth.uid
-            || resource.data.addressee_id == request.auth.uid);
+            || resource.data.addressee_id == request.auth.uid)
+        || isAdmin();
+    }
+
+    // Game rooms registry: readable by admin only; host (room owner)
+    // or admin can write. Guests never touch it — the host relays state.
+    match /rooms/{code} {
+      allow read: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.host_id == request.auth.uid;
+      allow update, delete: if isAdmin()
+        || (request.auth != null && resource.data.host_id == request.auth.uid);
     }
   }
 }

@@ -1224,3 +1224,23 @@ body {
     font-weight: 800;
     color: var(--amber);
 }
+
+/* ---------- Admin panel ---------- */
+.admin-list { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 18px auto 0; }
+.admin-row {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel); border: 1px solid var(--edge);
+    border-radius: 16px; padding: 14px 18px;
+    backdrop-filter: blur(10px);
+}
+.admin-main { flex: 1; min-width: 0; text-align: start; }
+.admin-title { font-weight: 800; font-size: 0.98rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.admin-sub { color: var(--text-dim); font-size: 0.76rem; margin-top: 4px; }
+.admin-players { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.admin-side { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.admin-status { font-size: 0.75rem; font-weight: 800; min-width: 70px; text-align: center; }
+.admin-badge {
+    font-size: 0.65rem; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+}
+.admin-badge.admin { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+.admin-badge.banned { background: rgba(245,158,11,0.18); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }

@@ -13,6 +13,7 @@ import {
 
 interface Props {
     onChallenge: (friend: Profile) => void;
+    onAdmin: () => void;
     onBack: () => void;
 }
 
@@ -85,7 +86,7 @@ function fileToAvatar(file: File): Promise<string> {
     });
 }
 
-export default function ProfileScreen({ onChallenge, onBack }: Props) {
+export default function ProfileScreen({ onChallenge, onAdmin, onBack }: Props) {
     const { profile, saveProfile, logout, user } = useAuth();
     const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
     const [friends, setFriends] = useState<Profile[]>([]);
@@ -201,6 +202,15 @@ export default function ProfileScreen({ onChallenge, onBack }: Props) {
                     <p style={{ color: 'var(--cyan)', fontSize: '0.82rem', marginTop: 8 }}>{msg}</p>
                 )}
             </div>
+
+            {/* admin panel shortcut */}
+            {profile?.role === 'admin' && (
+                <div className="panel" style={{ margin: '0 auto 16px', padding: 18, maxWidth: 520, borderColor: 'rgba(239,68,68,0.4)' }}>
+                    <button className="btn btn-danger" style={{ width: '100%' }} onClick={onAdmin}>
+                        <i className="fas fa-shield-halved" /> لوحة تحكم الأدمن
+                    </button>
+                </div>
+            )}
 
             {/* pending requests */}
             {requests.length > 0 && (

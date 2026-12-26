@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { PeerSession, type RoomConfig, type SessionRole } from '../net/peer';
+import { useAuth } from '../auth/AuthContext';
+import { registerRoom } from '../lib/rooms';
 
 interface Props {
     onReady: (session: PeerSession, role: SessionRole, name: string) => void;
@@ -21,6 +23,7 @@ export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
     const [error, setError] = useState('');
 
     // room settings — host only, locked once the room is created
+    const { user } = useAuth();
     const [format, setFormat] = useState<RoomConfig['format']>('ffa');
     const [teamCount, setTeamCount] = useState(2);
     const [teamSize, setTeamSize] = useState(2);
@@ -35,8 +38,12 @@ export default function OnlineLobby({ onReady, onBack, initialName }: Props) {
                 format === 'teams'
                     ? { format, teamCount, teamSize }
                     : { format, teamCount: 1, teamSize: 1 };
-            const { session } = await PeerSession.createRoom(config);
-            onReady(session, 'host', name.trim() || 'المضيف');
+            const { session, code: roomCode } = await PeerSession.createRoom(config);
+            const hostName = name.trim() || 'المضيف';
+            if (user?.uid) {
+                void registerRoom(roomCode, user.uid, hostName, config).catch(() => {});
+            }
+            onReady(session, 'host', hostName);
         } catch (e) {
             setError(e instanceof Error ? e.message : 'تعذر إنشاء الغرفة');
             setBusy(false);

@@ -12,6 +12,7 @@ import {
     playWrongSound,
 } from '../audio';
 import type { OnlineMeta } from './OnlineSetup';
+import { setRoomStatus } from '../lib/rooms';
 
 const QUESTION_TIME = 30;
 const REVEAL_MS = 2600;
@@ -169,6 +170,10 @@ export default function OnlineGame({
         setPhase(p);
     };
 
+    const markRoomEnded = useCallback((winner?: string) => {
+        if (isHost) void setRoomStatus(roomCode, 'ended', winner).catch(() => {});
+    }, [isHost, roomCode]);
+
     // ---------- clock ----------
     useEffect(() => {
         const id = setInterval(() => setNow(Date.now()), 200);
@@ -312,6 +317,7 @@ export default function OnlineGame({
                 setEnded({ win });
                 setPhaseBoth('ended');
                 if (win === 'me') playWinSound();
+                markRoomEnded(st[0]?.name);
                 session.send('end', { standings: st, winners });
             } else {
                 hostStartRound(next);
@@ -412,6 +418,7 @@ export default function OnlineGame({
         myDeckRef.current = hostP.deck;
         setMyDeck(hostP.deck);
         computeScores();
+        void setRoomStatus(roomCode, 'playing').catch(() => {});
         hostStartRound(0);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -701,7 +708,7 @@ export default function OnlineGame({
                 </div>
 
                 <div className="btn-row">
-                    <button className="btn btn-ghost" onClick={onExit}>
+                    <button className="btn btn-ghost" onClick={() => { markRoomEnded(); onExit(); }}>
                         <i className="fas fa-house" /> خروج
                     </button>
                 </div>
@@ -746,13 +753,14 @@ export default function OnlineGame({
                             const oppWin = winners.some((w) => w !== myTeam);
                             setEnded({ win: myWin && oppWin ? 'tie' : myWin ? 'me' : 'opp' });
                             setPhaseBoth('ended');
+                            markRoomEnded(st[0]?.name);
                             if (isHost) session.send('end', { standings: st, winners });
                         }}
                         title="إنهاء المباراة"
                     >
                         <i className="fas fa-flag-checkered" />
                     </button>
-                    <button className="ctrl-btn" onClick={onExit} title="مغادرة الغرفة">
+                    <button className="ctrl-btn" onClick={() => { markRoomEnded(); onExit(); }} title="مغادرة الغرفة">
                         <i className="fas fa-door-open" />
                     </button>
                 </div>

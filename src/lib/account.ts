@@ -12,11 +12,16 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 
+export const ADMIN_USERNAME = 'it7asan';
+
 export interface Profile {
     id: string;
     username: string;
     display_name: string;
     avatar_url: string | null;
+    role?: 'admin' | 'user';
+    banned?: boolean;
+    created_at?: unknown;
 }
 
 export interface FriendRequest {
@@ -51,10 +56,14 @@ export async function createProfile(
     username: string,
     displayName: string,
 ): Promise<void> {
+    const uname = username.trim().toLowerCase();
     await setDoc(doc(requireDb(), 'profiles', userId), {
-        username: username.trim().toLowerCase(),
+        username: uname,
         display_name: displayName.trim() || username,
         avatar_url: null,
+        role: uname === ADMIN_USERNAME ? 'admin' : 'user',
+        banned: false,
+        created_at: serverTimestamp(),
     });
 }
 
@@ -164,4 +173,42 @@ export async function respondFriendRequest(id: string, accept: boolean): Promise
 export async function removeFriend(userId: string, friendId: string): Promise<void> {
     const docs = await friendshipDocsBetween(userId, friendId);
     await Promise.all(docs.map((d) => deleteDoc(d.ref)));
+}
+
+
+// ---------- admin helpers ----------
+
+/** Promote the it7asan account to admin (self-service, rules allow it). */
+export async function ensureAdminRole(userId: string): Promise<void> {
+    const p = await getProfileDoc(userId);
+    if (p && p.username === ADMIN_USERNAME && p.role !== 'admin') {
+        await updateDoc(doc(requireDb(), 'profiles', userId), { role: 'admin' });
+    }
+}
+
+export async function setUserBanned(userId: string, banned: boolean): Promise<void> {
+    await updateDoc(doc(requireDb(), 'profiles', userId), { banned });
+}
+
+export async function listAllProfiles(): Promise<Profile[]> {
+    const snap = await getDocs(collection(requireDb(), 'profiles'));
+    return snap.docs.map((d) => ({ ...(d.data() as Profile), id: d.id }));
+}
+
+/** Remove a user's profile + friendships + room entries (auth account remains). */
+export async function deleteUserData(userId: string): Promise<void> {
+    const dbi = requireDb();
+    // friendships where user is requester or addressee
+    const [asReq, asAdd] = await Promise.all([
+        getDocs(query(collection(dbi, 'friendships'), where('requester_id', '==', userId))),
+        getDocs(query(collection(dbi, 'friendships'), where('addressee_id', '==', userId))),
+    ]);
+    const roomSnap = await getDocs(
+        query(collection(dbi, 'rooms'), where('host_id', '==', userId)),
+    );
+    await Promise.all([
+        ...[...asReq.docs, ...asAdd.docs].map((d) => deleteDoc(d.ref)),
+        ...roomSnap.docs.map((d) => deleteDoc(d.ref)),
+        deleteDoc(doc(dbi, 'profiles', userId)),
+    ]);
 }

@@ -9,6 +9,7 @@ import OnlineSetup, { type OnlineMeta } from './components/OnlineSetup';
 import OnlineGame from './components/OnlineGame';
 import AuthScreen from './components/AuthScreen';
 import ProfileScreen from './components/ProfileScreen';
+import AdminScreen from './components/AdminScreen';
 import { useAuth } from './auth/AuthContext';
 import type { Profile } from './lib/account';
 import { PeerSession, type SessionRole } from './net/peer';
@@ -205,6 +206,7 @@ export default function App() {
             {!needsAuth && screen === 'profile' && (
                 <ProfileScreen
                     onChallenge={(f) => void challengeFriend(f)}
+                    onAdmin={() => setScreen('admin')}
                     onBack={() => setScreen('mode')}
                 />
             )}
@@ -286,6 +288,10 @@ export default function App() {
                     meta={onlineMeta ?? undefined}
                     onExit={onlineExit}
                 />
+            )}
+
+            {!needsAuth && screen === 'admin' && (
+                <AdminScreen onBack={() => setScreen('mode')} />
             )}
 
             {!needsAuth && screen === 'results' && result && (

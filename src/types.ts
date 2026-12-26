@@ -9,7 +9,8 @@ export type Screen =
     | 'online-lobby'
     | 'online-setup'
     | 'online-game'
-    | 'profile';
+    | 'profile'
+    | 'admin';
 
 export type CategoryId =
     | 'programming'

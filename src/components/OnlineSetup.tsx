@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { questionsDB } from '../data/questions';
 import type { PeerSession, RosterEntry, RoomConfig } from '../net/peer';
 import type { CategoryId } from '../types';
+import { updateRoomPlayers } from '../lib/rooms';
 
 export interface OnlineMeta {
     config: RoomConfig;
@@ -126,6 +127,15 @@ export default function OnlineSetup({ session, role, roomCode, name, onStart, on
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [session, isHost, config, name]);
+
+    // ---------- keep the admin room registry in sync ----------
+    useEffect(() => {
+        if (!isHost) return;
+        void updateRoomPlayers(
+            roomCode,
+            roster.map((r) => ({ id: r.id, name: r.name, team: r.team })),
+        ).catch(() => {});
+    }, [isHost, roster, roomCode]);
 
     // ---------- shared render helpers ----------
     const neededGuests =
