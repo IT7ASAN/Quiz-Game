@@ -59,10 +59,26 @@ export default function App() {
         setSoundEnabled(settings.soundEnabled);
     }, [settings.soundEnabled]);
 
+    const profileName = profile?.display_name || profile?.username || '';
+
     const selectMode = (m: GameMode) => {
         setMode(m);
         setQuestionCount(LIMITS[m].default);
-        setScreen('name');
+        if (user) {
+            const name = profileName || 'اللاعب';
+            if (m === 'dual') {
+                setPlayerName('');
+                setTeam1Name(name);
+                setTeam2Name('الفريق الثاني');
+            } else {
+                setPlayerName(name);
+                setTeam1Name('');
+                setTeam2Name('');
+            }
+            setScreen('category');
+        } else {
+            setScreen('name');
+        }
     };
 
     const continueFromNames = (p: string, t1: string, t2: string) => {
@@ -157,8 +173,6 @@ export default function App() {
         setScreen('online-setup');
     }, [profile]);
 
-    const profileName = profile?.display_name || profile?.username || '';
-
     return (
         <div className="page">
             <div className="arena" aria-hidden>
@@ -199,7 +213,7 @@ export default function App() {
                 />
             )}
 
-            {!needsAuth && screen === 'name' && (
+            {!needsAuth && screen === 'name' && !user && (
                 <NameInput
                     mode={mode}
                     initialPlayer={playerName}
@@ -223,7 +237,7 @@ export default function App() {
                     }}
                     onUnlimitedChange={setUnlimited}
                     onStart={startQuiz}
-                    onBack={() => setScreen('name')}
+                    onBack={() => setScreen(user ? 'mode' : 'name')}
                 />
             )}
 
