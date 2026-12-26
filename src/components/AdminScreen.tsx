@@ -124,6 +124,14 @@ export default function AdminScreen({ onBack }: Props) {
 
             {msg && <p style={{ textAlign: 'center', color: 'var(--cyan)', fontWeight: 700, marginTop: 10 }}>{msg}</p>}
 
+            {/* actions legend */}
+            <p className="admin-legend">
+                <span><b>إنهاء</b>: تعليم الغرفة كمنتهية</span>
+                <span><b>حذف</b>: إزالة سجل الغرفة</span>
+                <span><b>حظر/رفع الحظر</b>: منع/السماح بالدخول</span>
+                <span><b>مسح البيانات</b>: حذف ملف المستخدم وصداقاته وغرفه</span>
+            </p>
+
             {/* tabs */}
             <div className="mode-grid" style={{ marginTop: 18, gridTemplateColumns: '1fr 1fr', maxWidth: 460, marginInline: 'auto' }}>
                 <button className={`card mode-card${tab === 'rooms' ? ' selected' : ''}`} style={{ padding: '14px' }} onClick={() => setTab('rooms')}>
@@ -165,11 +173,11 @@ export default function AdminScreen({ onBack }: Props) {
                                     <span className="admin-status" style={{ color: st.color }}>{st.text}</span>
                                     {r.status !== 'ended' && (
                                         <>
-                                            <button className="ctrl-btn" title="إنهاء الغرفة" onClick={() => void endRoom(r.code)}>
-                                                <i className="fas fa-stop" />
+                                            <button className="admin-act warn" title="إنهاء الغرفة — يعلّمها كمنتهية في السجل" onClick={() => void endRoom(r.code)}>
+                                                <i className="fas fa-stop" /> إنهاء
                                             </button>
-                                            <button className="ctrl-btn danger" title="حذف السجل" onClick={() => void delRoom(r.code)}>
-                                                <i className="fas fa-trash" />
+                                            <button className="admin-act danger" title="حذف سجل الغرفة نهائياً من قاعدة البيانات" onClick={() => void delRoom(r.code)}>
+                                                <i className="fas fa-trash" /> حذف
                                             </button>
                                         </>
                     )}
@@ -194,14 +202,15 @@ export default function AdminScreen({ onBack }: Props) {
                             </div>
                             <div className="admin-side">
                                 <button
-                                    className={`ctrl-btn${u.banned ? '' : ' danger'}`}
-                                    title={u.banned ? 'رفع الحظر' : 'حظر المستخدم'}
+                                    className={`admin-act${u.banned ? ' ok' : ' danger'}`}
+                                    title={u.banned ? 'رفع الحظر عن المستخدم — يستطيع الدخول مجدداً' : 'حظر المستخدم — يُسجَّل خروجه تلقائياً'}
                                     onClick={() => void toggleBan(u)}
                                 >
                                     <i className={`fas ${u.banned ? 'fa-unlock' : 'fa-ban'}`} />
+                                    {u.banned ? 'رفع الحظر' : 'حظر'}
                                 </button>
-                                <button className="ctrl-btn danger" title="مسح بيانات المستخدم" onClick={() => void wipeUser(u)}>
-                                    <i className="fas fa-user-slash" />
+                                <button className="admin-act danger" title="مسح بيانات المستخدم: ملفه + صداقاته + غرفه" onClick={() => void wipeUser(u)}>
+                                    <i className="fas fa-user-slash" /> مسح البيانات
                                 </button>
                             </div>
                         </div>

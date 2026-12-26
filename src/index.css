@@ -1244,3 +1244,38 @@ body {
 }
 .admin-badge.admin { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
 .admin-badge.banned { background: rgba(245,158,11,0.18); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+
+.admin-act {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--edge);
+    background: var(--panel-strong);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+.admin-act:hover { transform: translateY(-1px); }
+.admin-act.warn { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+.admin-act.warn:hover { border-color: var(--amber); box-shadow: 0 0 14px rgba(245,158,11,0.25); }
+.admin-act.danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+.admin-act.danger:hover { border-color: var(--red); box-shadow: 0 0 14px rgba(239,68,68,0.25); }
+.admin-act.ok { color: var(--green); border-color: rgba(16,185,129,0.4); }
+.admin-act.ok:hover { border-color: var(--green); box-shadow: 0 0 14px rgba(16,185,129,0.25); }
+
+.admin-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+}
+.admin-legend b { color: var(--text); }
