@@ -133,7 +133,7 @@ export default function App() {
 
     // ---------- account gate ----------
     // Show the auth screen until the user logs in or chooses guest play.
-    // When Supabase isn't configured yet the screen explains that and
+    // When Firebase isn't configured yet the screen explains that and
     // still offers guest play.
     const needsAuth = ready && !user && !guestMode;
 

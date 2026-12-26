@@ -63,7 +63,7 @@ export default function AuthScreen({ onGuest }: Props) {
                     }}
                 >
                     <i className="fas fa-triangle-exclamation" style={{ color: 'var(--amber)' }} />{' '}
-                    خدمة الحسابات غير مفعّلة بعد — أضف مفاتيح Supabase في ملف <code>.env</code> ثم أعد البناء.
+                    خدمة الحسابات غير مفعّلة بعد — أضف مفاتيح Firebase في ملف <code>.env</code> ثم أعد البناء.
                     يمكنك المتابعة كضيف.
                 </div>
             )}

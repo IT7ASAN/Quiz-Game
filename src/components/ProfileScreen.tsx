@@ -97,8 +97,8 @@ export default function ProfileScreen({ onChallenge, onBack }: Props) {
 
     const reload = async () => {
         if (!user) return;
-        setFriends(await listFriends(user.id));
-        setRequests(await listPendingRequests(user.id));
+        setFriends(await listFriends(user.uid));
+        setRequests(await listPendingRequests(user.uid));
     };
 
     useEffect(() => {
@@ -130,6 +130,7 @@ export default function ProfileScreen({ onChallenge, onBack }: Props) {
     };
 
     const addFriend = async () => {
+        if (!user) return;
         const uname = addUsername.trim().toLowerCase();
         if (!uname) return;
         setBusy(true);
@@ -140,7 +141,7 @@ export default function ProfileScreen({ onChallenge, onBack }: Props) {
             setBusy(false);
             return;
         }
-        const res = await sendFriendRequest(target.id);
+        const res = await sendFriendRequest(user.uid, target.id);
         setMsg(res.error ?? `تم إرسال طلب الصداقة إلى ${target.display_name}`);
         setAddUsername('');
         await reload();
@@ -274,7 +275,7 @@ export default function ProfileScreen({ onChallenge, onBack }: Props) {
                         <button
                             className="btn btn-ghost"
                             style={{ padding: '8px 12px', fontSize: '0.8rem' }}
-                            onClick={() => void removeFriend(f.id).then(reload)}
+                            onClick={() => user && void removeFriend(user.uid, f.id).then(reload)}
                             title="حذف الصديق"
                         >
                             <i className="fas fa-user-minus" />

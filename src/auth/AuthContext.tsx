@@ -7,12 +7,18 @@ import {
     useState,
     type ReactNode,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import {
+    createUserWithEmailAndPassword,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut,
+    type User,
+} from 'firebase/auth';
+import { auth, isFirebaseConfigured } from '../lib/firebase';
+import {
+    createProfile,
     getMyProfile,
     isUsernameTaken,
-    onAuthChange,
     updateProfile,
     usernameToEmail,
     type Profile,
@@ -22,9 +28,7 @@ interface AuthState {
     configured: boolean;
     loading: boolean;
     user: User | null;
-    session: Session | null;
     profile: Profile | null;
-    /** true once we know whether a session exists */
     ready: boolean;
     login: (username: string, password: string) => Promise<string | null>;
     signup: (username: string, password: string, displayName: string) => Promise<string | null>;
@@ -36,45 +40,39 @@ interface AuthState {
 const AuthCtx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [session, setSession] = useState<Session | null>(null);
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
-    const [loading, setLoading] = useState(isSupabaseConfigured);
-    const [ready, setReady] = useState(!isSupabaseConfigured);
+    const [loading, setLoading] = useState(isFirebaseConfigured);
+    const [ready, setReady] = useState(!isFirebaseConfigured);
 
     const refreshProfile = useCallback(async () => {
-        if (!user) {
+        if (!user || !auth) {
             setProfile(null);
             return;
         }
-        const p = await getMyProfile(user.id);
-        setProfile(p);
-        // auto-create profile row if missing (e.g. trigger failed)
-        if (!p && supabase) {
-            const username = user.email?.split('@')[0] ?? 'player';
-            await supabase.from('profiles').upsert({
-                id: user.id,
-                username,
-                display_name: username,
-            });
-            setProfile(await getMyProfile(user.id));
+        let p = await getMyProfile(user.uid);
+        if (!p) {
+            // profile doc missing — create from auth metadata
+            const username =
+                (user.displayName ?? '').toLowerCase().replace(/\s+/g, '') ||
+                user.email?.split('@')[0] ||
+                'player';
+            try {
+                await createProfile(user.uid, username, user.displayName || username);
+            } catch {
+                /* username may already exist — retry read */
+            }
+            p = await getMyProfile(user.uid);
         }
+        setProfile(p);
     }, [user]);
 
     useEffect(() => {
-        if (!isSupabaseConfigured || !supabase) {
+        if (!isFirebaseConfigured || !auth) {
             setReady(true);
             return;
         }
-        // initial session
-        supabase.auth.getSession().then(({ data }) => {
-            setSession(data.session);
-            setUser(data.session?.user ?? null);
-            setLoading(false);
-            setReady(true);
-        });
-        const unsub = onAuthChange((s, u) => {
-            setSession(s);
+        const unsub = onAuthStateChanged(auth, (u) => {
             setUser(u);
             setLoading(false);
             setReady(true);
@@ -87,47 +85,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [refreshProfile]);
 
     const login = useCallback(async (username: string, password: string) => {
-        if (!supabase) return 'الخدمة غير مفعّلة بعد';
-        const { error } = await supabase.auth.signInWithPassword({
-            email: usernameToEmail(username),
-            password,
-        });
-        return error ? mapAuthError(error.message) : null;
+        if (!auth) return 'الخدمة غير مفعّلة بعد';
+        try {
+            await signInWithEmailAndPassword(auth, usernameToEmail(username), password);
+            return null;
+        } catch (e) {
+            return mapAuthError(e);
+        }
     }, []);
 
     const signup = useCallback(
         async (username: string, password: string, displayName: string) => {
-            if (!supabase) return 'الخدمة غير مفعّلة بعد';
+            if (!auth) return 'الخدمة غير مفعّلة بعد';
             const uname = username.trim().toLowerCase();
             if (uname.length < 3) return 'اسم المستخدم قصير جداً (3+ أحرف)';
+            if (!/^[a-z0-9_.-]+$/.test(uname))
+                return 'اسم المستخدم: أحرف إنجليزية صغيرة وأرقام و _ . - فقط';
             if (password.length < 6) return 'كلمة المرور قصيرة (6+ أحرف)';
-            if (await isUsernameTaken(uname)) return 'اسم المستخدم محجوز — جرّب غيره';
-
-            const { data, error } = await supabase.auth.signUp({
-                email: usernameToEmail(uname),
-                password,
-                options: {
-                    data: { username: uname, display_name: displayName.trim() || uname },
-                },
-            });
-            if (error) return mapAuthError(error.message);
-            if (!data.session) {
-                return 'تم إنشاء الحساب — فعّل البريد أو تحقق من إعدادات Supabase (تأكيد البريد)' ;
+            try {
+                if (await isUsernameTaken(uname)) return 'اسم المستخدم محجوز — جرّب غيره';
+            } catch {
+                /* profiles read may fail if rules not deployed yet */
             }
-            return null;
+
+            try {
+                const cred = await createUserWithEmailAndPassword(
+                    auth,
+                    usernameToEmail(uname),
+                    password,
+                );
+                await createProfile(
+                    cred.user.uid,
+                    uname,
+                    displayName.trim() || uname,
+                );
+                return null;
+            } catch (e) {
+                return mapAuthError(e);
+            }
         },
         [],
     );
 
     const logout = useCallback(async () => {
-        await supabase?.auth.signOut();
+        if (auth) await signOut(auth);
         setProfile(null);
     }, []);
 
     const saveProfile = useCallback(
         async (patch: Partial<Pick<Profile, 'display_name' | 'avatar_url'>>) => {
             if (!user) return;
-            await updateProfile(user.id, patch);
+            await updateProfile(user.uid, patch);
             await refreshProfile();
         },
         [user, refreshProfile],
@@ -135,10 +143,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo<AuthState>(
         () => ({
-            configured: isSupabaseConfigured,
+            configured: isFirebaseConfigured,
             loading,
             user,
-            session,
             profile,
             ready,
             login,
@@ -147,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             refreshProfile,
             saveProfile,
         }),
-        [loading, user, session, profile, ready, login, signup, logout, refreshProfile, saveProfile],
+        [loading, user, profile, ready, login, signup, logout, refreshProfile, saveProfile],
     );
 
     return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
@@ -159,10 +166,16 @@ export function useAuth(): AuthState {
     return ctx;
 }
 
-function mapAuthError(msg: string): string {
+function mapAuthError(e: unknown): string {
+    const code = (e as { code?: string })?.code ?? '';
+    const msg = String((e as { message?: string })?.message ?? e);
     const m = msg.toLowerCase();
-    if (m.includes('invalid login')) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
-    if (m.includes('already registered')) return 'هذا الحساب مسجل مسبقاً — سجّل دخولك';
-    if (m.includes('password')) return 'كلمة المرور غير صحيحة أو ضعيفة';
+    if (code === 'auth/invalid-credential' || m.includes('invalid-credential') || m.includes('invalid login'))
+        return 'اسم المستخدم أو كلمة المرور غير صحيحة';
+    if (code === 'auth/email-already-in-use' || m.includes('already in use'))
+        return 'هذا الحساب مسجل مسبقاً — سجّل دخولك';
+    if (code === 'auth/weak-password' || m.includes('weak'))
+        return 'كلمة المرور ضعيفة (6+ أحرف)';
+    if (code === 'auth/too-many-requests') return 'محاولات كثيرة — انتظر قليلاً';
     return msg;
 }
