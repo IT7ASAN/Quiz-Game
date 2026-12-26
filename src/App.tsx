@@ -66,15 +66,9 @@ export default function App() {
         setQuestionCount(LIMITS[m].default);
         if (user) {
             const name = profileName || 'اللاعب';
-            if (m === 'dual') {
-                setPlayerName('');
-                setTeam1Name(name);
-                setTeam2Name('الفريق الثاني');
-            } else {
-                setPlayerName(name);
-                setTeam1Name('');
-                setTeam2Name('');
-            }
+            setPlayerName(name);
+            setTeam1Name('');
+            setTeam2Name('');
             setScreen('category');
         } else {
             setScreen('name');

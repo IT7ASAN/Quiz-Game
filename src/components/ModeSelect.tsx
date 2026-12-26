@@ -23,12 +23,12 @@ export default function ModeSelect({ onSelect, onOnline }: Props) {
                 </span>
                 <h1 className="title-xl display">تحدي المعلومات</h1>
                 <p className="subtitle">
-                    اختبر معلوماتك في 8 مجالات — فردي أو تحدي ثنائي بين فريقين
+                    اختبر معلوماتك في 8 مجالات — فردي أو تحدٍّ جماعي عن بعد
                 </p>
                 <div className="mode-stats">
                     <span className="stat-pill"><i className="fas fa-layer-group" /> 8 مجالات</span>
                     <span className="stat-pill"><i className="fas fa-infinity" /> أسئلة لا نهائية</span>
-                    <span className="stat-pill"><i className="fas fa-satellite-dish" /> لعب عن بعد</span>
+                    <span className="stat-pill"><i className="fas fa-door-open" /> غرف لعب مباشرة</span>
                 </div>
             </div>
 
@@ -45,43 +45,29 @@ export default function ModeSelect({ onSelect, onOnline }: Props) {
                     <p className="mode-desc">
                         العب بمفردك واجمع النقاط — وضع لا نهائي متاح
                     </p>
-                    <span className="mode-tag solo">سريع ومرن</span>
+                    <span className="mode-tag solo">فوري — بدون حساب</span>
                 </button>
 
                 <button
-                    className="card mode-card dual mode-in"
+                    className="card mode-room mode-in"
                     style={{ animationDelay: '0.15s' }}
-                    onClick={() => onSelect('dual')}
-                >
-                    <div className="mode-icon">
-                        <i className="fas fa-people-arrows" />
-                    </div>
-                    <div className="mode-title">تحدي ثنائي</div>
-                    <p className="mode-desc">
-                        فريقان يتنافسان بالتناوب — من يجمع نقاطاً أكثر يفوز
-                    </p>
-                    <span className="mode-tag team">على نفس الجهاز</span>
-                </button>
-
-                <button
-                    className="card mode-online mode-in"
-                    style={{ animationDelay: '0.25s' }}
                     onClick={onOnline}
                 >
-                    <div className="online-inner">
-                        <div className="mode-icon" style={{ margin: 0, background: 'linear-gradient(120deg,#22d3ee,#3b82f6)', boxShadow: '0 12px 34px rgba(34,211,238,0.4)' }}>
-                            <i className="fas fa-globe" />
+                    <div className="room-inner">
+                        <div className="room-icon">
+                            <i className="fas fa-door-open" />
+                            <span className="live-dot" />
                         </div>
-                        <div className="online-text">
-                            <div className="online-title">
-                                العب مع صديقك عن بعد
-                                <span className="live-dot" />
-                            </div>
+                        <div className="room-text">
+                            <div className="room-title">افتح غرفة للعب الجماعي</div>
                             <p className="mode-desc" style={{ marginTop: 4 }}>
-                                تحدي 1 ضد 1 بين جهازين — أنشئ غرفة بكود وشاركها
+                                تحدي 1 ضد 1 مع صديقك عن بعد — أنشئ غرفة وشارك الكود
                             </p>
                         </div>
-                        <i className="fas fa-arrow-left online-arrow" />
+                        <div className="room-cta">
+                            <span>ادخل الغرفة</span>
+                            <i className="fas fa-arrow-left" />
+                        </div>
                     </div>
                 </button>
             </div>

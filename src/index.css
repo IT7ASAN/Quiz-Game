@@ -979,30 +979,57 @@ body {
 .mode-card.dual .mode-tag.team { color: var(--pink); border-color: rgba(236, 72, 153, 0.4); }
 .mode-card:not(.dual) .mode-tag.solo { color: var(--cyan); border-color: rgba(34, 211, 238, 0.4); }
 
-/* online banner card */
-.mode-online {
-    grid-column: 1 / -1;
-    padding: 20px 26px;
+/* group room card */
+.mode-room {
+    padding: 22px 24px;
     background:
-        linear-gradient(120deg, rgba(34, 211, 238, 0.08), rgba(59, 130, 246, 0.08)),
+        linear-gradient(120deg, rgba(34, 211, 238, 0.09), rgba(59, 130, 246, 0.09)),
         var(--panel);
     border-color: rgba(34, 211, 238, 0.3);
 }
 
-.mode-online:hover { border-color: var(--cyan); box-shadow: 0 14px 44px rgba(34, 211, 238, 0.22); }
+.mode-room:hover { border-color: var(--cyan); box-shadow: 0 14px 44px rgba(34, 211, 238, 0.22); }
 
-.online-inner { display: flex; align-items: center; gap: 18px; }
-.online-text { flex: 1; text-align: start; }
-.online-title {
+.room-inner { display: flex; align-items: center; gap: 16px; height: 100%; }
+.room-icon {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 1.5rem;
+    color: #fff;
+    background: linear-gradient(120deg, #22d3ee, #3b82f6);
+    box-shadow: 0 12px 34px rgba(34, 211, 238, 0.4);
+    transition: transform 0.3s;
+}
+
+.mode-room:hover .room-icon { transform: scale(1.07) rotate(-4deg); }
+.room-icon .live-dot { position: absolute; top: -4px; inset-inline-end: -4px; }
+.room-text { flex: 1; text-align: start; }
+.room-title {
     font-family: 'Changa', sans-serif;
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     font-weight: 800;
+}
+.room-cta {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    background: var(--grad);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
 }
-.online-arrow { color: var(--cyan); font-size: 1.2rem; transition: transform 0.25s; }
-.mode-online:hover .online-arrow { transform: translateX(-6px); }
+
+.mode-room:hover .room-cta { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.55); }
 
 .live-dot {
     width: 10px;
@@ -1023,8 +1050,9 @@ body {
     .fq2, .fq3 { font-size: 2.4rem; }
     .hero-emblem { width: 84px; height: 84px; }
     .hero-emblem > i { font-size: 2rem; }
-    .online-inner { gap: 12px; }
-    .mode-online { padding: 18px 16px; }
+    .room-inner { flex-wrap: wrap; gap: 12px; }
+    .mode-room { padding: 18px 16px; }
+    .room-cta { width: 100%; justify-content: center; }
 }
 
 /* ---------- HUD avatar ---------- */
