@@ -352,11 +352,45 @@ body {
 .team-dot.pink { background: var(--pink); }
 
 /* ---------- Category select ---------- */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+button,
+a,
+[role='button'],
+input,
+select,
+textarea {
+    touch-action: manipulation;
+}
+
 .category-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 14px;
     margin-top: 24px;
+}
+
+@media (max-width: 560px) {
+    .category-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .category-card { padding: 14px 8px; }
+
+    .category-icon {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 8px;
+        border-radius: 13px;
+        font-size: 1.15rem;
+    }
+
+    .category-name { font-size: 0.85rem; }
+    .category-desc { font-size: 0.66rem; margin-top: 3px; }
 }
 
 .category-card { padding: 20px 14px; text-align: center; }
@@ -1353,7 +1387,8 @@ body {
     font-family: inherit;
     font-weight: 800;
     font-size: 0.8rem;
-    padding: 6px 16px;
+    padding: 8px 18px;
+    min-height: 38px;
     border-radius: 9px;
     cursor: pointer;
 }
